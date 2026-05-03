@@ -39,7 +39,6 @@ export default function Landing() {
 
   const scrollyWrapperRef = useRef<HTMLDivElement>(null)
 
-  // Fetch logic remains completely untouched
   useEffect(() => {
     supabase
       .from('domains')
@@ -126,9 +125,10 @@ export default function Landing() {
 
   return (
     <div 
-      className="page-enter bg-[#0a0a0a]"
-      // Strict Dark Mode Enforcement: Override all global CSS variables for this page exclusively
+      className="page-enter"
+      // Strict Dark Mode Enforcement: Override global variables safely
       style={{
+        backgroundColor: '#0a0a0a',
         '--color-surface': '#111111',
         '--color-border': '#222222',
         '--color-text': '#FFFFFF',
@@ -140,25 +140,142 @@ export default function Landing() {
       } as React.CSSProperties}
     >
 
+      {/* ── Scrollytelling Styles (Bulletproof injected CSS) ──────────────── */}
+      <style>{`
+        .scrolly-hero-wrapper {
+          position: relative;
+          width: 100%;
+          height: 300vh;
+          background-color: #0a0a0a;
+        }
+        @media (min-width: 768px) {
+          .scrolly-hero-wrapper { height: 500vh; }
+        }
+        .scrolly-hero-sticky {
+          position: sticky;
+          top: 0;
+          width: 100%;
+          height: 100vh;
+          overflow: hidden;
+        }
+        .hero-bg-grid {
+          position: absolute;
+          inset: 0;
+          background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+          background-size: 40px 40px;
+          z-index: 0;
+        }
+        .act-container {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 0 1.5rem;
+        }
+
+        /* Initial Animation States */
+        .act1 { opacity: 1; transform: translateY(0); z-index: 10; }
+        .act1-pulse { opacity: 0; }
+        .act1-line1 { opacity: 0; }
+        .act1-line2-wrapper { width: 0; }
+
+        .act2 { opacity: 0; transform: translateY(40px); z-index: 20; }
+        .act2-label { opacity: 0; transform: translateX(-40px); }
+        .act2-card1 { opacity: 0; transform: translateY(60px); z-index: 3; }
+        .act2-card2 { opacity: 0; transform: translateY(60px); z-index: 2; }
+        .act2-card3 { opacity: 0; transform: translateY(60px); z-index: 1; }
+
+        .act3 { opacity: 0; transform: translateY(40px); z-index: 30; }
+        .act3-bg { opacity: 0; }
+        .act3-text { opacity: 0; }
+        .act3-logo { opacity: 0; transform: scale(0.75); }
+        .act3-cta { opacity: 0; transform: scale(0.9); }
+
+        /* Act 2 Layout */
+        .act2-flex-container {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 2.5rem;
+          width: 100%;
+          max-width: 1000px;
+        }
+        @media (min-width: 768px) {
+          .act2-flex-container { flex-direction: row; gap: 4rem; }
+        }
+        .act2-label-col { flex: 1; width: 100%; text-align: center; }
+        @media (min-width: 768px) { .act2-label-col { text-align: left; } }
+        .act2-cards-col { flex: 1; width: 100%; max-width: 400px; height: 160px; position: relative; display: flex; align-items: center; justify-content: center; }
+
+        /* Shared Card Styles */
+        .act2-card-abs {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          background: #111;
+          border: 1px solid rgba(0, 191, 166, 0.4);
+          border-radius: 1rem;
+          padding: 1.5rem;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          box-shadow: 0 0 20px rgba(0, 191, 166, 0.1);
+        }
+
+        /* CTA Button */
+        .scrolly-cta-button {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          min-height: 48px;
+          padding: 0 2rem;
+          background: #111;
+          border: 1px solid #00BFA6;
+          color: #00BFA6;
+          font-size: 1.125rem;
+          font-weight: 700;
+          border-radius: 9999px;
+          text-decoration: none;
+          position: relative;
+          overflow: hidden;
+          transition: transform 0.1s;
+        }
+        .scrolly-cta-button:active { transform: scale(0.95); }
+        .scrolly-cta-underline {
+          position: absolute;
+          bottom: 0; left: 0;
+          height: 3px;
+          background: #F5C842;
+          width: 0%;
+          transition: width 0.3s ease-out;
+        }
+        .scrolly-cta-button:hover .scrolly-cta-underline { width: 100%; }
+      `}</style>
+
       {/* ── Scrollytelling Hero Wrapper (The 3 Acts) ───────────────────── */}
-      <div ref={scrollyWrapperRef} className="relative w-full h-[300vh] md:h-[500vh] bg-[#0a0a0a]">
-        <div className="sticky top-0 w-full h-screen overflow-hidden flex flex-col items-center justify-center">
+      <div ref={scrollyWrapperRef} className="scrolly-hero-wrapper">
+        <div className="scrolly-hero-sticky">
           
-          {/* Subtle Grid Background */}
-          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:40px_40px]"></div>
+          <div className="hero-bg-grid" />
 
           {/* ACT 1 */}
-          <div className="act1 absolute inset-0 flex flex-col items-center justify-center z-10">
+          <div className="act1 act-container">
             {/* Deep teal pulse glow */}
-            <div className="act1-pulse absolute bg-[#00BFA6] w-[200px] h-[200px] md:w-[400px] md:h-[400px] rounded-full blur-[100px] md:blur-[150px] opacity-0 pointer-events-none"></div>
+            <div className="act1-pulse" style={{ position: 'absolute', background: '#00BFA6', width: 'clamp(200px, 40vw, 400px)', height: 'clamp(200px, 40vw, 400px)', borderRadius: '50%', filter: 'blur(120px)', pointerEvents: 'none' }} />
             
-            <h1 className="act1-line1 text-2xl md:text-5xl font-bold text-white opacity-0 text-center tracking-tight px-4">
+            <h1 className="act1-line1" style={{ fontSize: 'clamp(1.5rem, 5vw, 3rem)', fontWeight: 800, color: '#fff', textAlign: 'center', position: 'relative', zIndex: 2, margin: 0, letterSpacing: '-0.02em' }}>
               Every builder faces the same question.
             </h1>
             
-            <div className="mt-4 md:mt-6 flex justify-center w-full px-4">
-              <div className="act1-line2-wrapper w-0 overflow-hidden border-r-[3px] border-[#00BFA6] whitespace-nowrap">
-                <span className="text-[#A1A1AA] text-xl md:text-4xl font-medium inline-block pr-1 tracking-tight">
+            <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'center', width: '100%', position: 'relative', zIndex: 2 }}>
+              <div className="act1-line2-wrapper" style={{ overflow: 'hidden', borderRight: '3px solid #00BFA6', whiteSpace: 'nowrap' }}>
+                <span style={{ color: '#A1A1AA', fontSize: 'clamp(1.25rem, 4vw, 2.25rem)', fontWeight: 500, display: 'inline-block', paddingRight: '4px' }}>
                   What should I build?
                 </span>
               </div>
@@ -166,71 +283,67 @@ export default function Landing() {
           </div>
 
           {/* ACT 2 */}
-          <div className="act2 absolute inset-0 flex flex-col md:flex-row items-center justify-center z-20 px-6 max-w-5xl mx-auto gap-10 md:gap-20 opacity-0 translate-y-10 w-full">
-            
-            {/* Left Label */}
-            <div className="act2-label text-center md:text-left md:w-1/2 w-full opacity-0 -translate-x-10 mt-10 md:mt-0">
-              <h2 className="text-2xl md:text-5xl font-bold text-white leading-tight md:leading-[1.15] tracking-tight">
-                100+ real problems.<br />
-                <span className="text-[#00BFA6]">9 domains.</span><br />
-                AI-validated.
-              </h2>
-            </div>
-            
-            {/* Cards Stack */}
-            <div className="relative w-full max-w-sm md:w-1/2 h-[140px] md:h-[160px] flex justify-center items-center">
-              {/* Card 1 */}
-              <div className="act2-card1 absolute inset-0 bg-[#111] border border-[#00BFA6]/40 shadow-[0_0_20px_rgba(0,191,166,0.1)] rounded-2xl p-6 opacity-0 translate-y-16 flex flex-col justify-center">
-                <div className="text-[#F5C842] text-[0.7rem] md:text-xs font-bold uppercase tracking-widest mb-2 md:mb-3">Fintech</div>
-                <div className="text-white text-base md:text-lg font-medium leading-snug">Cross-border payment delays for freelance developers.</div>
+          <div className="act2 act-container">
+            <div className="act2-flex-container">
+              
+              {/* Left Label */}
+              <div className="act2-label act2-label-col">
+                <h2 style={{ fontSize: 'clamp(1.5rem, 4vw, 3rem)', fontWeight: 800, color: '#fff', lineHeight: 1.15, margin: 0, letterSpacing: '-0.02em' }}>
+                  100+ real problems.<br />
+                  <span style={{ color: '#00BFA6' }}>9 domains.</span><br />
+                  AI-validated.
+                </h2>
               </div>
-              {/* Card 2 */}
-              <div className="act2-card2 absolute inset-0 bg-[#111] border border-[#00BFA6]/40 shadow-[0_0_20px_rgba(0,191,166,0.1)] rounded-2xl p-6 opacity-0 translate-y-16 flex flex-col justify-center">
-                <div className="text-[#F5C842] text-[0.7rem] md:text-xs font-bold uppercase tracking-widest mb-2 md:mb-3">EduTech</div>
-                <div className="text-white text-base md:text-lg font-medium leading-snug">No standardized vernacular tech curriculum for rural youth.</div>
-              </div>
-              {/* Card 3 */}
-              <div className="act2-card3 absolute inset-0 bg-[#111] border border-[#00BFA6]/40 shadow-[0_0_20px_rgba(0,191,166,0.1)] rounded-2xl p-6 opacity-0 translate-y-16 flex flex-col justify-center">
-                <div className="text-[#F5C842] text-[0.7rem] md:text-xs font-bold uppercase tracking-widest mb-2 md:mb-3">GovTech</div>
-                <div className="text-white text-base md:text-lg font-medium leading-snug">Complex municipal grievance tracking across disjointed portals.</div>
+              
+              {/* Cards Stack */}
+              <div className="act2-cards-col">
+                {/* Card 1 */}
+                <div className="act2-card1 act2-card-abs">
+                  <div style={{ color: '#F5C842', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.75rem' }}>Fintech</div>
+                  <div style={{ color: '#fff', fontSize: 'clamp(1rem, 2vw, 1.125rem)', fontWeight: 500, lineHeight: 1.4 }}>Cross-border payment delays for freelance developers.</div>
+                </div>
+                {/* Card 2 */}
+                <div className="act2-card2 act2-card-abs">
+                  <div style={{ color: '#F5C842', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.75rem' }}>EduTech</div>
+                  <div style={{ color: '#fff', fontSize: 'clamp(1rem, 2vw, 1.125rem)', fontWeight: 500, lineHeight: 1.4 }}>No standardized vernacular tech curriculum for rural youth.</div>
+                </div>
+                {/* Card 3 */}
+                <div className="act2-card3 act2-card-abs">
+                  <div style={{ color: '#F5C842', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.75rem' }}>GovTech</div>
+                  <div style={{ color: '#fff', fontSize: 'clamp(1rem, 2vw, 1.125rem)', fontWeight: 500, lineHeight: 1.4 }}>Complex municipal grievance tracking across disjointed portals.</div>
+                </div>
               </div>
             </div>
           </div>
 
           {/* ACT 3 */}
-          <div className="act3 absolute inset-0 flex flex-col items-center justify-center z-30 opacity-0 translate-y-10 w-full px-4">
+          <div className="act3 act-container">
             {/* Radial Gold Gradient */}
-            <div className="act3-bg absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(245,200,66,0.08)_0%,transparent_60%)] opacity-0 pointer-events-none"></div>
+            <div className="act3-bg" style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at center, rgba(245,200,66,0.08) 0%, transparent 60%)', pointerEvents: 'none' }} />
             
-            <div className="relative z-10 flex flex-col items-center text-center">
-              <h2 className="act3-text text-3xl md:text-5xl font-bold text-white mb-8 md:mb-10 opacity-0 tracking-tight">
-                Stop guessing. <span className="text-[#A1A1AA]">Start building.</span>
-              </h2>
-              
-              {/* Logo Mark */}
-              <div className="act3-logo mb-10 md:mb-12 w-16 h-16 md:w-20 md:h-20 bg-[#111] border border-[#00BFA6]/50 rounded-2xl flex items-center justify-center shadow-[0_0_30px_rgba(0,191,166,0.2)] opacity-0 scale-75">
-                <Zap size={32} className="text-[#00BFA6]" />
-              </div>
-              
-              {/* CTA Button */}
-              <Link 
-                to="/problems" 
-                className="act3-cta group relative inline-flex items-center justify-center min-h-[48px] px-8 py-4 bg-[#111] border border-[#00BFA6] text-[#00BFA6] text-base md:text-lg font-bold rounded-full overflow-hidden transition-all active:scale-95 opacity-0 scale-90"
-              >
-                <span className="relative z-10 flex items-center gap-2">
-                  Explore Problems <ArrowRight size={20} className="group-active:translate-x-1 transition-transform" />
-                </span>
-                {/* Golden Underline Animation */}
-                <div className="absolute bottom-0 left-0 h-[3px] bg-[#F5C842] w-0 group-hover:w-full transition-all duration-300 ease-out"></div>
-              </Link>
+            <h2 className="act3-text" style={{ fontSize: 'clamp(1.875rem, 5vw, 3rem)', fontWeight: 800, color: '#fff', marginBottom: '2.5rem', textAlign: 'center', letterSpacing: '-0.02em', zIndex: 2 }}>
+              Stop guessing. <span style={{ color: '#A1A1AA' }}>Start building.</span>
+            </h2>
+            
+            {/* Logo Mark */}
+            <div className="act3-logo" style={{ marginBottom: '3rem', width: 'clamp(4rem, 10vw, 5rem)', height: 'clamp(4rem, 10vw, 5rem)', background: '#111', border: '1px solid rgba(0,191,166,0.5)', borderRadius: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 30px rgba(0,191,166,0.2)', zIndex: 2 }}>
+              <Zap size={32} color="#00BFA6" />
             </div>
+            
+            {/* CTA Button */}
+            <Link to="/problems" className="act3-cta scrolly-cta-button" style={{ zIndex: 2 }}>
+              <span style={{ position: 'relative', zIndex: 10, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                Explore Problems <ArrowRight size={20} />
+              </span>
+              <div className="scrolly-cta-underline" />
+            </Link>
           </div>
 
         </div>
       </div>
 
-      {/* ── Page Content Resumes Here (Forced Dark Mode via CSS Vars above) ── */}
-      <div className="relative z-10 bg-[#0a0a0a]">
+      {/* ── Page Content Resumes Here ───────────────────────────────────── */}
+      <div style={{ position: 'relative', zIndex: 10, background: '#0a0a0a' }}>
         
         {/* Ticker */}
         {ticker.length > 0 && (
@@ -401,7 +514,7 @@ export default function Landing() {
                     padding: '1.875rem',
                     position: 'relative',
                     background: '#111',
-                    border: pack.popular ? '2px solid var(--color-primary)' : '1px solid #222',
+                    border: pack.popular ? '2px solid #00BFA6' : '1px solid #222',
                     transition: 'all var(--transition-base)',
                   }}
                 >
@@ -431,7 +544,7 @@ export default function Landing() {
 
                   <div style={{
                     fontSize: 'var(--text-xl)', fontWeight: 800,
-                    color: 'var(--color-primary)',
+                    color: '#00BFA6',
                     letterSpacing: '-0.02em',
                     fontFamily: 'var(--font-display)',
                   }}>
@@ -451,15 +564,19 @@ export default function Landing() {
                       fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)',
                       marginBottom: '0.45rem',
                     }}>
-                      <CheckCircle size={13} style={{ color: 'var(--color-primary)', flexShrink: 0 }} />
+                      <CheckCircle size={13} style={{ color: '#00BFA6', flexShrink: 0 }} />
                       {feat}
                     </div>
                   ))}
 
                   <Link
                     to="/auth"
-                    className={`btn ${pack.popular ? 'bg-[#00BFA6] text-[#0a0a0a] hover:bg-[#00a892]' : 'bg-[#222] text-white hover:bg-[#333]'}`}
-                    style={{ width: '100%', marginTop: '1.25rem', justifyContent: 'center', minHeight: '48px', display: 'flex', alignItems: 'center', borderRadius: '0.5rem', fontWeight: 600, transition: 'background 0.2s' }}
+                    style={{ 
+                      width: '100%', marginTop: '1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center', 
+                      minHeight: '48px', borderRadius: '0.5rem', fontWeight: 600, transition: 'background 0.2s', textDecoration: 'none',
+                      background: pack.popular ? '#00BFA6' : '#222',
+                      color: pack.popular ? '#0a0a0a' : '#fff'
+                    }}
                   >
                     Get Started
                   </Link>
