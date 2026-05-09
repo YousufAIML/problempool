@@ -24,6 +24,8 @@ export default function Footer() {
             { href: '/problems', label: 'Browse' },
             { href: '/submit',   label: 'Submit' },
             { href: '/auth',     label: 'Sign In' },
+            { href: '/privacy',  label: 'Privacy Policy' },
+            { href: '/terms',    label: 'Terms of Service' },
           ].map(l => (
             <Link key={l.href} to={l.href} style={{ color: 'var(--color-text-muted)', textDecoration: 'none', fontSize: 'var(--text-sm)', transition: 'color var(--transition-fast)' }}
               onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-text)')}
