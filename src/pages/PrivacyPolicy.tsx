@@ -81,7 +81,7 @@ export default function PrivacyPolicy() {
 
         <Section title="1. Introduction">
           <P>
-            Welcome to ProblemPool ("we", "our", or "us"), operated at problempool.tech. This Privacy Policy explains how we collect, use, store, and protect your personal information when you access or use our platform.
+            Welcome to ProblemPool we operated at problempool.tech. This Privacy Policy explains how we collect, use, store, and protect your personal information when you access or use our platform.
           </P>
           <P>
             By using ProblemPool, you agree to the practices described in this policy. If you do not agree, please discontinue use of the platform.
