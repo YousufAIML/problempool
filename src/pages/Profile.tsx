@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Zap, Package, Lock, Heart, Bell, BellOff } from 'lucide-react'
 import { supabase, callEdgeFunction } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -18,13 +19,14 @@ export default function Profile() {
   const [digestOpt, setDigestOpt] = useState(false)
   const [digestLoading, setDigestLoading] = useState(false)
   const [payLoading, setPayLoading] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<'submitted' | 'unlocked' | 'credits'>('submitted')
+  const [activeTab, setActiveTab] = useState<'submitted' | 'unlocked' | 'credits' | 'buy'>('submitted')
+  const navigate = useNavigate()
 
   useEffect(() => {
     if (!user) return
     Promise.all([
       supabase.from('problems').select('*, domain:domains(*)').eq('submitted_by', user.id).order('created_at', { ascending: false }),
-      supabase.from('unlocked_problems').select('*, problem:problems(*, domain:domains(*))').eq('user_id', user.id).order('unlocked_at', { ascending: false }).limit(20),
+      supabase.from('unlocked_problems').select('*, problem:problems(*, domain:domains(*), problem_career_tracks(track))').eq('user_id', user.id).order('unlocked_at', { ascending: false }).limit(20),
       supabase.from('credit_transactions').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(30),
       supabase.from('user_credits').select('digest_opt_in').eq('user_id', user.id).single(),
     ]).then(([{ data: s }, { data: u }, { data: t }, { data: opts }]) => {
@@ -151,29 +153,10 @@ export default function Profile() {
           </div>
         </div>
 
-        {/* Buy Credits */}
-        <div className="card" style={{ padding: 'clamp(1.25rem, 3vw, 2rem)', marginBottom: '1.5rem' }}>
-          <h2 style={{ fontSize: 'var(--text-base)', fontWeight: 700, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Package size={16} style={{ color: 'var(--color-primary)' }} /> Buy Credits
-          </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: '0.875rem' }}>
-            {CREDIT_PACKS.map(pack => (
-              <div key={pack.id} className="card" style={{ padding: '1.25rem', border: pack.popular ? '2px solid var(--color-primary)' : '1px solid var(--color-border)', position: 'relative' }}>
-                {pack.popular && <div style={{ position: 'absolute', top: -10, right: '0.75rem', background: 'var(--color-primary)', color: '#fff', fontSize: '0.6rem', fontWeight: 700, padding: '0.15rem 0.6rem', borderRadius: '9999px' }}>POPULAR</div>}
-                <div style={{ fontSize: 'var(--text-lg)', fontWeight: 800, color: 'var(--color-primary)' }}>₹{pack.price}</div>
-                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', marginBottom: '0.75rem' }}>{pack.credits} credits</div>
-                <button onClick={() => handleBuyCredits(pack.id)} disabled={payLoading === pack.id} className="btn btn-primary btn-sm" style={{ width: '100%', justifyContent: 'center' }}>
-                  {payLoading === pack.id ? <span className="spinner" style={{ width: 12, height: 12 }} /> : <Zap size={12} />}
-                  {pack.name}
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
 
         {/* Tabs */}
         <div style={{ display: 'flex', gap: '0.25rem', marginBottom: '1rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem' }}>
-          {([['submitted', 'My Submissions', submitted.length], ['unlocked', 'Unlocked', unlocked.length], ['credits', 'Credit History', transactions.length]] as const).map(([tab, label, count]) => (
+          {([['submitted', 'My Submissions', submitted.length], ['unlocked', 'Unlocked', unlocked.length], ['credits', 'Credit History', transactions.length], ['buy', 'Buy Credits', CREDIT_PACKS.length]] as const).map(([tab, label, count]) => (
             <button key={tab} onClick={() => setActiveTab(tab)}
               className={`btn btn-sm ${activeTab === tab ? 'btn-primary' : 'btn-ghost'}`}>
               {label}
@@ -216,19 +199,50 @@ export default function Profile() {
         {activeTab === 'unlocked' && (
           <div className="page-enter" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {unlocked.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--color-text-muted)' }}>
-                <Zap size={36} style={{ margin: '0 auto 0.75rem', color: 'var(--color-text-faint)' }} />
-                <p style={{ fontSize: 'var(--text-sm)' }}>You haven't unlocked any problems yet.</p>
+              <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--color-text-secondary)' }}>
+                <div style={{ fontSize: '2rem', marginBottom: '12px' }}>🔓</div>
+                <p style={{ marginBottom: '8px', fontWeight: 500, color: 'var(--color-text-primary)' }}>
+                  No unlocked problems yet
+                </p>
+                <p style={{ fontSize: '0.9rem', marginBottom: '20px' }}>
+                  Browse problems and unlock the ones you want to build
+                </p>
+                <button onClick={() => navigate('/problems')} className="btn btn-primary">
+                  Browse Problems
+                </button>
               </div>
-            ) : unlocked.map(p => p && (
-              <div key={p.id} className="card" style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '0.875rem', flexWrap: 'wrap' }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: '0.25rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.title}</p>
-                  {p.domain && <span className="badge badge-primary" style={{ fontSize: '0.65rem' }}>{p.domain.icon} {p.domain.name}</span>}
+            ) : (() => {
+              const trackLabels: Record<string, string> = {
+                mern: 'MERN Stack',
+                data_science: 'Data Science',
+                data_engineering: 'Data Engineering',
+                data_analysis: 'Data Analysis',
+                coding_practice: 'Coding Practice',
+              }
+              return unlocked.map(p => p && (
+                <div
+                  key={p.id}
+                  className="card"
+                  onClick={() => navigate(`/problems/${p.id}`)}
+                  onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--color-accent)' }}
+                  onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--color-border)' }}
+                  style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '0.875rem', flexWrap: 'wrap', cursor: 'pointer' }}
+                >
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: '0.25rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.title}</p>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.375rem', alignItems: 'center', marginTop: '0.25rem' }}>
+                      {p.domain && <span className="badge badge-primary" style={{ fontSize: '0.65rem' }}>{p.domain.icon} {p.domain.name}</span>}
+                      {(p.problem_career_tracks ?? []).filter(t => t.track !== 'project_based').slice(0, 2).map(t => (
+                        <span key={t.track} className="badge badge-neutral" style={{ fontSize: '0.7rem', padding: '2px 8px' }}>
+                          {trackLabels[t.track] ?? t.track}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <span className={`badge ${diffStyle(p.difficulty)}`} style={{ fontSize: '0.65rem' }}>{p.difficulty}</span>
                 </div>
-                <span className={`badge ${diffStyle(p.difficulty)}`} style={{ fontSize: '0.65rem' }}>{p.difficulty}</span>
-              </div>
-            ))}
+              ))
+            })()}
           </div>
         )}
 
@@ -261,6 +275,25 @@ export default function Profile() {
                 </tbody>
               </table>
             )}
+          </div>
+        )}
+
+        {/* Buy Credits */}
+        {activeTab === 'buy' && (
+          <div className="page-enter">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: '0.875rem' }}>
+              {CREDIT_PACKS.map(pack => (
+                <div key={pack.id} className="card" style={{ padding: '1.25rem', border: pack.popular ? '2px solid var(--color-primary)' : '1px solid var(--color-border)', position: 'relative' }}>
+                  {pack.popular && <div style={{ position: 'absolute', top: -10, right: '0.75rem', background: 'var(--color-primary)', color: '#fff', fontSize: '0.6rem', fontWeight: 700, padding: '0.15rem 0.6rem', borderRadius: '9999px' }}>POPULAR</div>}
+                  <div style={{ fontSize: 'var(--text-lg)', fontWeight: 800, color: 'var(--color-primary)' }}>₹{pack.price}</div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', marginBottom: '0.75rem' }}>{pack.credits} credits</div>
+                  <button onClick={() => handleBuyCredits(pack.id)} disabled={payLoading === pack.id} className="btn btn-primary btn-sm" style={{ width: '100%', justifyContent: 'center' }}>
+                    {payLoading === pack.id ? <span className="spinner" style={{ width: 12, height: 12 }} /> : <Zap size={12} />}
+                    {pack.name}
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
