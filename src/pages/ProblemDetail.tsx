@@ -345,8 +345,10 @@ if (p.submitted_by) {
                   onClick={() => {
                     const win = window.open('', '_blank')
                     if (!win) return
-                    const html = aiBuildContent
-                      .replace(/^## (.+)$/gm, '<h2 style="font-size:1.1rem;font-weight:700;margin:1.5rem 0 0.5rem;border-bottom:1px solid #e5e7eb;padding-bottom:4px">$1</h2>')
+                    const planContent = getPlanForContext(aiBuildContent, buildContext)
+                    const html = planContent
+                      .replace(/^### (.+)$/gm, '<h3 style="font-size:1rem;font-weight:700;margin:1.25rem 0 0.25rem;color:#374151">$1</h3>')
+                      .replace(/^## (.+)$/gm, '<h2 style="font-size:1.1rem;font-weight:700;margin:1.5rem 0 0.5rem;border-bottom:1px solid #e5e7eb;padding-bottom:4px;color:#2563eb">$1</h2>')
                       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
                       .replace(/^\* (.+)$/gm, '<li style="margin:4px 0">$1</li>')
                       .replace(/^(\d+)\. (.+)$/gm, '<li style="margin:4px 0"><strong>$1.</strong> $2</li>')
@@ -406,6 +408,11 @@ if (p.submitted_by) {
                 </div>
 
                 {getPlanForContext(aiBuildContent, buildContext).split('\n').map((line, i) => {
+                  if (line.startsWith('### ')) return (
+                    <h4 key={i} style={{ fontSize: 'var(--text-sm)', fontWeight: 700, margin: '1rem 0 0.25rem', color: 'var(--color-text-primary)', letterSpacing: '0.01em' }}>
+                      {line.replace('### ', '')}
+                    </h4>
+                  )
                   if (line.startsWith('## ')) return (
                     <h3 key={i} style={{ fontSize: 'var(--text-base)', fontWeight: 700, margin: '1.25rem 0 0.5rem', color: 'var(--color-primary)', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.25rem' }}>
                       {line.replace('## ', '')}
