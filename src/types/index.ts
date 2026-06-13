@@ -29,6 +29,7 @@ export interface Problem {
   relatable_count?: number
   is_unlocked?: boolean
   relatables?: { count: number }[]
+  problem_career_tracks?: { track: string }[]
 }
 
 export interface CreditTransaction {

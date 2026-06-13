@@ -27,7 +27,7 @@ export default function Problems() {
     setLoading(true)
     let query = supabase
       .from('problems')
-      .select('*, domain:domains(*), relatables(count)')
+      .select('*, domain:domains(*), relatables(count), problem_career_tracks(track)')
       .eq('is_approved', true)
       .order('created_at', { ascending: false })
 

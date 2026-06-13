@@ -49,6 +49,30 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
         )}
       </div>
 
+      {/* Career track badges */}
+      {problem.problem_career_tracks && problem.problem_career_tracks.length > 0 && (() => {
+        const TRACK_LABELS: Record<string, string> = {
+          mern: 'MERN Stack',
+          data_science: 'Data Science',
+          data_engineering: 'Data Engineering',
+          data_analysis: 'Data Analysis',
+          coding_practice: 'Coding Practice',
+          project_based: 'Project Based',
+        }
+        const visible = problem.problem_career_tracks
+          .filter(t => t.track !== 'project_based')
+          .slice(0, 2)
+        return visible.length > 0 ? (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
+            {visible.map(t => (
+              <span key={t.track} className="badge badge-neutral" style={{ fontSize: '0.7rem', padding: '2px 8px' }}>
+                {TRACK_LABELS[t.track] ?? t.track}
+              </span>
+            ))}
+          </div>
+        ) : null
+      })()}
+
       {/* Description with blur */}
       <div className="watermark-container" style={{ flex: 1 }}>
         <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', lineHeight: 1.6 }}

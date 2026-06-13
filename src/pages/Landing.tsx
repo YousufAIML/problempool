@@ -63,8 +63,8 @@ export default function Landing() {
     },
     {
       icon: <Zap size={22} />,
-      title: 'Unlock & Validate',
-      desc: 'Use credits to unlock full problem details. AI scores tell you which problems are worth solving.',
+      title: 'Unlock Full Details',
+      desc: 'Get the complete problem context, who faces it, why it matters, and your AI build plan — in one click.',
     },
     {
       icon: <Globe size={22} />,
@@ -147,7 +147,7 @@ export default function Landing() {
               letterSpacing: '0.02em',
             }}>
               <Zap size={11} fill="currentColor" />
-              India's #1 Problem Statement Platform
+              104 curated problems · 9 domains · Built for Indian students
             </div>
 
             {/* Heading */}
@@ -164,7 +164,7 @@ export default function Landing() {
               }}
             >
               Find Real Problems.<br />
-              <span style={{ color: 'var(--color-primary)' }}>Build Real Solutions.</span>
+              <span style={{ background: 'linear-gradient(135deg, #6366f1, #38bdf8)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>Build Real Solutions.</span>
             </h1>
 
             {/* Subheading */}
@@ -178,69 +178,97 @@ export default function Landing() {
                 lineHeight: 1.65,
               }}
             >
-              Discover AI-validated problem statements from real users across India.
-              Submit, validate, and build products people actually need.
+              Stop building todo apps. Pick a real India problem, ship a project that stands out in placements.
             </p>
 
             {/* CTAs */}
             <div
               className="fade-up fade-up-delay-3"
-              style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '2rem' }}
+              style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}
             >
-              <Link to="/problems" className="btn btn-primary btn-lg">
+              <Link to="/problems" className="btn btn-primary btn-lg" style={{ background: 'linear-gradient(135deg, #6366f1, #38bdf8)' }}>
                 Browse Problems <ArrowRight size={18} />
               </Link>
               <Link to="/auth" className="btn btn-secondary btn-lg">
   Get 100 Free Credits
 </Link>
             </div>
-
-            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-faint)' }}>
-              Free to join · 100 credits on signup · No subscription
-            </p>
-
-            {/* ── Social proof ─────────────────────── */}
+            
+            {/* ── Stat bar ─────────────────────── */}
             <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              gap: '0.875rem', marginTop: '2rem',
-              padding: '0.875rem 1.5rem',
-              background: 'var(--color-surface)',
+              display: 'flex',
+              gap: '32px',
+              justifyContent: 'center',
+              alignItems: 'center',
+              padding: '16px 32px',
+              background: 'var(--color-bg-tertiary)',
               border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-xl)',
-              width: 'fit-content',
-              margin: '2rem auto 0',
-              boxShadow: 'var(--shadow-sm)',
+              borderRadius: '12px',
+              marginTop: '24px'
             }}>
-              {/* Avatar stack */}
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                {PROOF_NAMES.map((name, i) => (
-                  <img
-                    key={name}
-                    src={`https://ui-avatars.com/api/?name=${name}&size=32&background=random&color=fff&bold=true`}
-                    alt={name}
-                    loading="lazy"
-                    width={32} height={32}
-                    style={{
-                      borderRadius: '50%',
-                      border: '2px solid var(--color-surface)',
-                      marginLeft: i === 0 ? 0 : -8,
-                      width: 32, height: 32,
-                    }}
-                  />
-                ))}
+              <div style={{textAlign:'center'}}>
+                <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:'1.25rem'}}>104</div>
+                <div style={{color:'var(--color-text-secondary)',fontSize:'0.8rem'}}>Problems</div>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem' }}>
-  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-    <TrendingUp size={13} style={{ color: 'var(--color-success)' }} />
-    <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--color-text)' }}>
-      100+ problems submitted by real users
-    </span>
-  </div>
-  <span style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>
-    across 9 Indian market domains
-  </span>
-</div>
+              <div style={{width:'1px',height:'32px',background:'var(--color-border)'}}/>
+              <div style={{textAlign:'center'}}>
+                <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:'1.25rem'}}>9</div>
+                <div style={{color:'var(--color-text-secondary)',fontSize:'0.8rem'}}>Domains</div>
+              </div>
+              <div style={{width:'1px',height:'32px',background:'var(--color-border)'}}/>
+              <div style={{textAlign:'center'}}>
+                <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:'1.25rem'}}>270</div>
+                <div style={{color:'var(--color-text-secondary)',fontSize:'0.8rem'}}>Career Track Tags</div>
+              </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Placement Hook ──────────────────────────────── */}
+      <section style={{padding:'80px 24px',textAlign:'center'}}>
+        <h2 style={{fontSize:'2rem',fontWeight:700,color:'var(--color-text-primary)',
+          marginBottom:'12px'}}>
+          Your next project.<br/>
+          <span style={{background:'linear-gradient(135deg, #6366f1, #38bdf8)',
+            WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',
+            backgroundClip:'text'}}>Your next job.</span>
+        </h2>
+        <p style={{color:'var(--color-text-secondary)',maxWidth:'560px',
+          margin:'0 auto 48px',lineHeight:1.6}}>
+          Recruiters have seen 1000 todo apps and weather clones.
+          ProblemPool gives you real Indian startup problems — with an AI
+          build plan, tech stack, and MVP roadmap — so you ship something
+          that actually belongs in your resume.
+        </p>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',
+          gap:'24px',maxWidth:'900px',margin:'0 auto'}}>
+          <div style={{background:'var(--color-bg-secondary)',border:'1px solid var(--color-border)',
+            borderRadius:'12px',padding:'32px 24px',textAlign:'left'}}>
+            <div style={{fontSize:'2rem',marginBottom:'16px'}}>🎯</div>
+            <h3 style={{color:'var(--color-text-primary)',fontWeight:600,
+              marginBottom:'8px'}}>Pick a Real Problem</h3>
+            <p style={{color:'var(--color-text-secondary)',fontSize:'0.9rem',lineHeight:1.6}}>
+              104 problems from AgriTech to FinTech, written from real user
+              pain — not made up by professors.</p>
+          </div>
+          <div style={{background:'var(--color-bg-secondary)',border:'1px solid var(--color-border)',
+            borderRadius:'12px',padding:'32px 24px',textAlign:'left'}}>
+            <div style={{fontSize:'2rem',marginBottom:'16px'}}>🤖</div>
+            <h3 style={{color:'var(--color-text-primary)',fontWeight:600,
+              marginBottom:'8px'}}>Get Your AI Build Plan</h3>
+            <p style={{color:'var(--color-text-secondary)',fontSize:'0.9rem',lineHeight:1.6}}>
+              Tech stack, timeline, feature list, MVP scope. Everything you
+              need to start building today.</p>
+          </div>
+          <div style={{background:'var(--color-bg-secondary)',border:'1px solid var(--color-border)',
+            borderRadius:'12px',padding:'32px 24px',textAlign:'left'}}>
+            <div style={{fontSize:'2rem',marginBottom:'16px'}}>📄</div>
+            <h3 style={{color:'var(--color-text-primary)',fontWeight:600,
+              marginBottom:'8px'}}>Add It to Your Resume</h3>
+            <p style={{color:'var(--color-text-secondary)',fontSize:'0.9rem',lineHeight:1.6}}>
+              Stand out from the 1000 other students who built the same
+              Amazon clone.</p>
           </div>
         </div>
       </section>

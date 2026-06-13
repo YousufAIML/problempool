@@ -6,12 +6,11 @@ const cors = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-const UNLOCK_COST   = 10
+const UNLOCK_COST = 10
 const AI_BUILD_COST = 15
 
-// Supported Groq models in priority order (fallback if primary is unavailable)
 const GROQ_MODELS = [
-  'meta-llama/llama-4-scout-17b-16e-instruct',
+  'llama-3.3-70b-versatile',
   'llama3-70b-8192',
   'llama3-8b-8192',
 ]
@@ -20,12 +19,8 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
 
   try {
-    // ── 1. Authenticate via supabase.auth.getUser() ──────────────────────────
-    // This correctly handles both HS256 and ES256 JWTs — no manual JWT parsing.
     const authHeader = req.headers.get('Authorization')
-    if (!authHeader) {
-      return json({ message: 'Unauthorized' }, 401)
-    }
+    if (!authHeader) return json({ message: 'Unauthorized' }, 401)
 
     const supabaseUser = createClient(
       Deno.env.get('SUPABASE_URL')!,
@@ -41,7 +36,6 @@ serve(async (req) => {
 
     const user_id = user.id
 
-    // ── 2. Parse body ─────────────────────────────────────────────────────────
     let body: Record<string, unknown>
     try {
       body = await req.json()
@@ -59,7 +53,6 @@ serve(async (req) => {
       return json({ message: 'Missing action or problem_id' }, 400)
     }
 
-    // Service-role client for all privileged DB operations
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -67,20 +60,18 @@ serve(async (req) => {
 
     // ── ACTION: unlock ────────────────────────────────────────────────────────
     if (action === 'unlock') {
-      // Check if already unlocked — idempotent, safe to call multiple times
       const { data: existing } = await supabase
         .from('unlocked_problems')
         .select('problem_id')
         .eq('user_id', user_id)
         .eq('problem_id', problem_id)
-        .maybeSingle()   // ✅ Returns null (not 406) when no row found
+        .maybeSingle()
 
       if (existing) {
         console.log(`User ${user_id} already unlocked problem ${problem_id}`)
         return json({ success: true, already_unlocked: true })
       }
 
-      // Verify the problem actually exists and is approved before charging
       const { data: problemExists } = await supabase
         .from('problems')
         .select('id')
@@ -92,12 +83,10 @@ serve(async (req) => {
         return json({ message: 'Problem not found or not approved' }, 404)
       }
 
-      // Atomic: deduct credits + create unlock record in a single DB transaction
-      // The RPC rolls back everything if credits are insufficient
       const { error: rpcErr } = await supabase.rpc('unlock_problem_atomic', {
-        p_user_id:    user_id,
+        p_user_id: user_id,
         p_problem_id: problem_id,
-        p_cost:       UNLOCK_COST,
+        p_cost: UNLOCK_COST,
       })
 
       if (rpcErr) {
@@ -114,7 +103,7 @@ serve(async (req) => {
 
     // ── ACTION: ai_build ──────────────────────────────────────────────────────
     if (action === 'ai_build') {
-      // Must have unlocked the problem first before getting AI build plan
+      // 1. Gate check
       const { data: isUnlocked } = await supabase
         .from('unlocked_problems')
         .select('problem_id')
@@ -126,22 +115,39 @@ serve(async (req) => {
         return json({ message: 'You must unlock this problem before generating a build plan.' }, 403)
       }
 
-      // Check if already purchased this build plan (idempotent — re-fetches cached result)
+      // 2. Check cache first — if plan exists serve it free, no Groq call needed
+      const { data: cachedPlan } = await supabase
+        .from('build_plan_cache')
+        .select('generated_plan')
+        .eq('problem_id', problem_id)
+        .maybeSingle()
+
+      if (cachedPlan?.generated_plan) {
+        console.log(`✅ Serving cached build plan for problem ${problem_id}`)
+        return json({
+          success: true,
+          content: cachedPlan.generated_plan,
+          credits_deducted: false,
+          from_cache: true,
+        })
+      }
+
+      // 3. Idempotency check
       const { data: existingTx } = await supabase
         .from('credit_transactions')
         .select('id')
         .eq('user_id', user_id)
         .eq('reason', `AI Build Panel: ${problem_id}`)
-        .maybeSingle()   // ✅ Fix: was .single() which caused 406 when no row found
+        .maybeSingle()
 
       const alreadyPurchased = !!existingTx
 
+      // 4. Deduct credits
       if (!alreadyPurchased) {
-        // Deduct credits BEFORE calling Groq — prevents free rides if deduct fails after AI call
         const { error: deductErr } = await supabase.rpc('deduct_credits', {
           p_user_id: user_id,
-          p_amount:  AI_BUILD_COST,
-          p_reason:  `AI Build Panel: ${problem_id}`,
+          p_amount: AI_BUILD_COST,
+          p_reason: `AI Build Panel: ${problem_id}`,
         })
 
         if (deductErr) {
@@ -153,14 +159,26 @@ serve(async (req) => {
         }
       }
 
-      // ── Call Groq with model fallback ───────────────────────────────────────
+      // 5. Fetch career tracks for this problem
+      const { data: trackData } = await supabase
+        .from('problem_career_tracks')
+        .select('track')
+        .eq('problem_id', problem_id)
+
+      const tracks = trackData
+        ?.map((t: { track: string }) => t.track)
+        .filter((t: string) => t !== 'project_based') || []
+      const tracksString = tracks.join(', ') || 'general'
+      console.log(`Career tracks for ${problem_id}: ${tracksString}`)
+
+      // 6. Call Groq
       const GROQ_KEY = Deno.env.get('GROQ_API_KEY')
       if (!GROQ_KEY) {
         if (!alreadyPurchased) await refundCredits(supabase, user_id, AI_BUILD_COST, problem_id)
         return json({ message: 'AI service not configured — credits refunded' }, 503)
       }
 
-      const prompt = buildPrompt(problem)
+      const prompt = buildAllPlans(problem, tracksString)
       let content = ''
 
       for (const model of GROQ_MODELS) {
@@ -173,16 +191,22 @@ serve(async (req) => {
             },
             body: JSON.stringify({
               model,
-              max_tokens: 1000,
+              max_tokens: 2200,
               temperature: 0.65,
-              messages: [{ role: 'user', content: prompt }],
+              messages: [
+                {
+                  role: 'system',
+                  content: 'You are a senior Indian startup technical advisor. Follow all instructions exactly. Generate all three plans completely without truncating.',
+                },
+                { role: 'user', content: prompt },
+              ],
             }),
           })
 
           if (!groqResp.ok) {
             const errBody = await groqResp.json().catch(() => ({}))
             console.warn(`Groq model ${model} failed (${groqResp.status}):`, JSON.stringify(errBody))
-            continue   // try next model
+            continue
           }
 
           const groqData = await groqResp.json()
@@ -196,12 +220,29 @@ serve(async (req) => {
         }
       }
 
-      // All models failed — refund and return error
+      // 7. All models failed
       if (!content) {
         if (!alreadyPurchased) await refundCredits(supabase, user_id, AI_BUILD_COST, problem_id)
         return json({ message: 'AI service unavailable — credits refunded. Please try again later.' }, 503)
       }
 
+      // 8. Save to cache so future students get it free
+      const { error: cacheErr } = await supabase
+        .from('build_plan_cache')
+        .upsert({
+          problem_id,
+          generated_plan: content,
+          model_used: 'llama-3.3-70b-versatile',
+          created_at: new Date().toISOString(),
+        }, { onConflict: 'problem_id' })
+
+      if (cacheErr) {
+        console.error('Cache save error (non-fatal):', cacheErr.message)
+      } else {
+        console.log(`✅ Build plan cached for problem ${problem_id}`)
+      }
+
+      // 9. Return
       return json({
         success: true,
         content,
@@ -217,7 +258,7 @@ serve(async (req) => {
   }
 })
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -234,44 +275,109 @@ async function refundCredits(
 ): Promise<void> {
   const { error } = await supabase.rpc('add_credits', {
     p_user_id: user_id,
-    p_amount:  amount,
-    p_reason:  `Refund: AI Build Panel failed for ${problem_id}`,
+    p_amount: amount,
+    p_reason: `Refund: AI Build Panel failed for ${problem_id}`,
   })
   if (error) console.error('Refund failed:', error.message)
   else console.log(`💰 Refunded ${amount} credits to ${user_id}`)
 }
 
-function buildPrompt(
-  problem?: { title?: string; description?: string; who_faces_it?: string }
+function buildAllPlans(
+  problem?: { title?: string; description?: string; who_faces_it?: string },
+  tracksString = 'general'
 ): string {
-  return `You are a senior startup technical advisor. Given the problem below, write a concise, practical build plan for a solo developer.
+  return `You are a senior Indian startup technical advisor helping students build portfolio projects for placements. You understand Indian market constraints: low connectivity in tier-2/3 cities, regional language needs, Razorpay over Stripe, Render/Railway for Python deployments, Vercel for frontend.
 
 Problem: ${problem?.title ?? 'Untitled'}
 Who faces it: ${problem?.who_faces_it ?? 'Not specified'}
 Description: ${problem?.description ?? 'Not specified'}
+Career tracks: ${tracksString}
 
-Format your response exactly as:
+STRICT TECH STACK RULES based on career tracks:
+- data_analysis → Python + Pandas + PostgreSQL + Streamlit. Never React or Node.js as primary stack.
+- data_science → Python + Scikit-learn or TensorFlow + FastAPI + Streamlit or Gradio.
+- data_engineering → Python + Prefect or Airflow + PostgreSQL + Metabase for dashboards.
+- mern only (placement) → React + Vite + Tailwind + Node.js + Express + JWT + PostgreSQL with Prisma. Railway for backend + Vercel for frontend. No Supabase — student must write real backend code.
+- mern only (hackathon/startup) → React + Vite + Tailwind + Supabase + Vercel.
+- mern + data_analysis → React frontend + Python FastAPI backend + PostgreSQL + Supabase + Vercel.
+- general → React + Vite + Tailwind + Supabase + Vercel.
 
-## 3 Solution Approaches
-1. [Approach name]: [one sentence]. Pro: [one sentence]. Con: [one sentence].
-2. [Approach name]: [one sentence]. Pro: [one sentence]. Con: [one sentence].
-3. [Approach name]: [one sentence]. Pro: [one sentence]. Con: [one sentence].
+DEPLOYMENT RULES:
+- Python projects → Render or Railway (free tier, student friendly)
+- JavaScript projects → Vercel + Supabase
+- Never recommend: Heroku, AWS, MongoDB, Stripe
+- Always use Razorpay for Indian payment features
 
-## Recommended Tech Stack
-Frontend: [choice + reason]
-Backend: [choice + reason]
-Database: [choice + reason]
-Key APIs/Services: [list]
+Generate THREE complete build plans below. Do not truncate any plan.
 
-## MVP Timeline (4 Weeks)
-Week 1: [Core data model + auth task]
-Week 2: [Main feature development task]
-Week 3: [UI polish + testing task]
-Week 4: [Launch prep + deployment task]
+---PLAN:PLACEMENT---
+## Build Plan: Placement Portfolio
+Goal: Impress recruiters. Show real backend code, no BaaS shortcuts.
 
-## Key Risks
+### Recommended Tech Stack
+(Follow strict rules. For MERN: Express + JWT + Prisma, NOT Supabase.)
+
+### 3 Solution Approaches
+1. [Name]: [description]. Pro: [one sentence]. Con: [one sentence].
+2. [Name]: [description]. Pro: [one sentence]. Con: [one sentence].
+3. [Name]: [description]. Pro: [one sentence]. Con: [one sentence].
+
+### MVP Timeline (4 Weeks)
+Week 1: [specific to this problem]
+Week 2: [specific to this problem]
+Week 3: [specific to this problem]
+Week 4: [specific to this problem]
+
+### Key Risks for Indian Market
 - [Risk 1 + mitigation]
 - [Risk 2 + mitigation]
 
-Keep it specific, actionable, and realistic for a solo developer shipping in 4 weeks.`
+---PLAN:HACKATHON---
+## Build Plan: Hackathon (48 Hours)
+Goal: Ship fast. Use BaaS, pre-built components, move at maximum speed.
+
+### Recommended Tech Stack
+React + Vite + Supabase + Vercel. Speed over code depth regardless of tracks.
+
+### 3 Solution Approaches
+1. [Name]: [description]. Pro: [one sentence]. Con: [one sentence].
+2. [Name]: [description]. Pro: [one sentence]. Con: [one sentence].
+3. [Name]: [description]. Pro: [one sentence]. Con: [one sentence].
+
+### Sprint Timeline (48 Hours)
+Hour 0-8: [specific to this problem]
+Hour 8-24: [specific to this problem]
+Hour 24-40: [specific to this problem]
+Hour 40-48: [specific to this problem]
+
+### Key Risks
+- [Risk 1 + mitigation]
+- [Risk 2 + mitigation]
+
+---PLAN:STARTUP---
+## Build Plan: Startup MVP
+Goal: Validate with real Indian users and launch. Focus on monetization and market fit.
+
+### Recommended Tech Stack
+(Follow strict rules based on tracks. Add Razorpay, analytics, scalability.)
+
+### 3 Solution Approaches
+1. [Name]: [description]. Pro: [one sentence]. Con: [one sentence].
+2. [Name]: [description]. Pro: [one sentence]. Con: [one sentence].
+3. [Name]: [description]. Pro: [one sentence]. Con: [one sentence].
+
+### MVP Timeline (8 Weeks)
+Week 1-2: [specific to this problem]
+Week 3-4: [specific to this problem]
+Week 5-6: [specific to this problem]
+Week 7-8: [specific to this problem]
+
+### Key Risks for Indian Market
+- [Risk 1 + mitigation]
+- [Risk 2 + mitigation]
+- [Risk 3 + mitigation]
+
+---END---
+
+Be specific to the problem throughout. Never use generic advice.`
 }
