@@ -10,24 +10,7 @@ const ADMIN_EMAILS = [
   // add more admin emails as needed
 ]
 
-/* ── Premium ProblemPool Logo ────────────────────────────── */
-function PPLogo({ size = 28 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-label="ProblemPool logo">
-      {/* Rounded square base */}
-      <rect width="32" height="32" rx="9" fill="#0ea5e9"/>
-      {/* Outer ring — the "pool" */}
-      <circle cx="16" cy="15" r="8" stroke="rgba(255,255,255,0.35)" strokeWidth="1.5" fill="none"/>
-      {/* Middle ring */}
-      <circle cx="16" cy="15" r="5" stroke="rgba(255,255,255,0.6)" strokeWidth="1.5" fill="none"/>
-      {/* Bullseye center */}
-      <circle cx="16" cy="15" r="2.5" fill="white"/>
-      {/* Drop tail — water drop + lightbulb idea */}
-      <path d="M16 19.5 L16 23" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-      <path d="M13.5 23 L18.5 23" stroke="rgba(255,255,255,0.5)" strokeWidth="1.5" strokeLinecap="round"/>
-    </svg>
-  )
-}
+
 
 export default function Navbar() {
   const { user, credits, signOut } = useAuth()
@@ -60,7 +43,7 @@ export default function Navbar() {
               textDecoration: 'none', color: 'var(--color-text)', flexShrink: 0,
             }}
           >
-            <PPLogo size={30} />
+            <img src="/logo-512.svg" alt="ProblemPool" style={{width: '32px', height: '32px', borderRadius: '8px'}} />
             <span style={{
               fontFamily: 'var(--font-display)',
               fontWeight: 800,
