@@ -18,6 +18,13 @@ export default function Problems() {
   const [domains, setDomains] = useState<Domain[]>([])
   const [loading, setLoading] = useState(true)
   const [unlocking, setUnlocking] = useState<string | null>(null)
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768)
+
+  useEffect(() => {
+    const handler = () => setIsMobile(window.innerWidth < 768)
+    window.addEventListener('resize', handler)
+    return () => window.removeEventListener('resize', handler)
+  }, [])
 
   const domainFilter = searchParams.get('domain') || ''
   const difficultyFilter = (searchParams.get('difficulty') || '') as Difficulty | ''
@@ -112,19 +119,19 @@ export default function Problems() {
       <div className="container">
         {/* Header */}
         <div style={{ marginBottom: '1.5rem' }}>
-          <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: '0.25rem' }}>Problem Library</h1>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
+          <h1 style={{ fontSize: isMobile ? '1.75rem' : 'var(--text-xl)', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: '0.25rem' }}>Problem Library</h1>
+          <p style={{ fontSize: isMobile ? '0.85rem' : 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
             {loading ? 'Loading...' : `${problems.length} AI-validated problems`}
           </p>
         </div>
 
         {/* Filters */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.5rem', alignItems: 'center' }}>
-          {/* Search */}
-          <div style={{ position: 'relative', flex: '1 1 200px', minWidth: 0 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
+          {/* Row 1: Search */}
+          <div style={{ position: 'relative', width: '100%' }}>
             <Search size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-faint)', pointerEvents: 'none' }} />
             <input
-              type="search" className="input" style={{ paddingLeft: '2.25rem', paddingRight: searchQ ? '2.25rem' : undefined }}
+              type="search" className="input" style={{ paddingLeft: '2.25rem', paddingRight: searchQ ? '2.25rem' : undefined, width: '100%', boxSizing: 'border-box' }}
               placeholder="Search problems…"
               value={searchQ}
               onChange={e => setFilter('q', e.target.value)}
@@ -135,24 +142,22 @@ export default function Problems() {
               </button>
             )}
           </div>
-
-          {/* Domain filter */}
-          <select className="input select" style={{ flex: '0 0 auto', width: 'auto', minWidth: 140 }} value={domainFilter} onChange={e => setFilter('domain', e.target.value)}>
-            <option value="">All Domains</option>
-            {domains.map(d => <option key={d.id} value={d.slug}>{d.icon} {d.name}</option>)}
-          </select>
-
-          {/* Difficulty filter */}
-          <select className="input select" style={{ flex: '0 0 auto', width: 'auto', minWidth: 130 }} value={difficultyFilter} onChange={e => setFilter('difficulty', e.target.value)}>
-            <option value="">All Difficulties</option>
-            {(['Easy', 'Medium', 'Hard'] as Difficulty[]).map(d => <option key={d} value={d}>{d}</option>)}
-          </select>
-
-          {hasFilters && (
-            <button onClick={clearFilters} className="btn btn-ghost btn-sm" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap' }}>
-              <X size={13} /> Clear
-            </button>
-          )}
+          {/* Row 2: Dropdowns + clear */}
+          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+            <select className="input select" style={{ flex: 1, minWidth: 0 }} value={domainFilter} onChange={e => setFilter('domain', e.target.value)}>
+              <option value="">All Domains</option>
+              {domains.map(d => <option key={d.id} value={d.slug}>{d.icon} {d.name}</option>)}
+            </select>
+            <select className="input select" style={{ flex: 1, minWidth: 0 }} value={difficultyFilter} onChange={e => setFilter('difficulty', e.target.value)}>
+              <option value="">All Difficulties</option>
+              {(['Easy', 'Medium', 'Hard'] as Difficulty[]).map(d => <option key={d} value={d}>{d}</option>)}
+            </select>
+            {hasFilters && (
+              <button onClick={clearFilters} className="btn btn-ghost btn-sm" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                <X size={13} /> Clear
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Active filter chips */}
@@ -178,7 +183,7 @@ export default function Problems() {
             </p>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', gap: '1rem' }}>
             {problems.map(p => (
               <ProblemCard key={p.id} problem={p} onUnlock={handleUnlock} unlocking={unlocking === p.id} />
             ))}

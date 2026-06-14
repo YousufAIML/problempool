@@ -31,6 +31,13 @@ const PROOF_NAMES = ['Arjun', 'Priya', 'Rahul', 'Sneha', 'Vikram']
 export default function Landing() {
   const [domains, setDomains] = useState<Domain[]>([])
   const [ticker, setTicker] = useState<Problem[]>([])
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768)
+
+  useEffect(() => {
+    const handler = () => setIsMobile(window.innerWidth < 768)
+    window.addEventListener('resize', handler)
+    return () => window.removeEventListener('resize', handler)
+  }, [])
 
   useEffect(() => {
     supabase
@@ -129,7 +136,7 @@ export default function Landing() {
 
         <div style={{
           position: 'relative', zIndex: 2,
-          padding: 'clamp(4.5rem, 10vw, 7rem) 0 clamp(3.5rem, 8vw, 5.5rem)',
+          padding: isMobile ? '80px 16px 48px' : 'clamp(4.5rem, 10vw, 7rem) 0 clamp(3.5rem, 8vw, 5.5rem)',
           textAlign: 'center',
         }}>
           <div className="container-narrow">
@@ -155,7 +162,7 @@ export default function Landing() {
               className="fade-up fade-up-delay-1"
               style={{
                 fontFamily: 'var(--font-display)',
-                fontSize: 'var(--text-hero)',
+                fontSize: 'clamp(2rem, 6vw, 5rem)',
                 fontWeight: 800,
                 letterSpacing: '-0.03em',
                 lineHeight: 1.08,
@@ -171,7 +178,7 @@ export default function Landing() {
             <p
               className="fade-up fade-up-delay-2"
               style={{
-                fontSize: 'var(--text-lg)',
+                fontSize: 'clamp(1rem, 3vw, 1.25rem)',
                 color: 'var(--color-text-muted)',
                 maxWidth: '52ch',
                 margin: '0 auto 2.25rem',
@@ -184,40 +191,49 @@ export default function Landing() {
             {/* CTAs */}
             <div
               className="fade-up fade-up-delay-3"
-              style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}
+              style={{
+                display: 'flex',
+                gap: isMobile ? '12px' : '0.75rem',
+                justifyContent: 'center',
+                flexDirection: isMobile ? 'column' : 'row',
+                alignItems: 'center',
+                padding: isMobile ? '0 16px' : 0,
+              }}
             >
-              <Link to="/problems" className="btn btn-primary btn-lg" style={{ background: 'linear-gradient(135deg, #6366f1, #38bdf8)' }}>
+              <Link to="/problems" className="btn btn-primary btn-lg" style={{ background: 'linear-gradient(135deg, #6366f1, #38bdf8)', width: isMobile ? '100%' : undefined, justifyContent: 'center' }}>
                 Browse Problems <ArrowRight size={18} />
               </Link>
-              <Link to="/auth" className="btn btn-secondary btn-lg">
-  Get 100 Free Credits
-</Link>
+              <Link to="/auth" className="btn btn-secondary btn-lg" style={{ width: isMobile ? '100%' : undefined, justifyContent: 'center' }}>
+                Get 100 Free Credits
+              </Link>
             </div>
             
             {/* ── Stat bar ─────────────────────── */}
             <div style={{
               display: 'flex',
-              gap: '32px',
+              gap: isMobile ? '16px' : '32px',
               justifyContent: 'center',
               alignItems: 'center',
-              padding: '16px 32px',
+              padding: isMobile ? '12px 16px' : '16px 32px',
               background: 'var(--color-bg-tertiary)',
               border: '1px solid var(--color-border)',
               borderRadius: '12px',
-              marginTop: '24px'
+              marginTop: '24px',
+              width: '100%',
+              boxSizing: 'border-box',
             }}>
               <div style={{textAlign:'center'}}>
-                <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:'1.25rem'}}>104</div>
+                <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:isMobile?'1rem':'1.25rem'}}>104</div>
                 <div style={{color:'var(--color-text-secondary)',fontSize:'0.8rem'}}>Problems</div>
               </div>
               <div style={{width:'1px',height:'32px',background:'var(--color-border)'}}/>
               <div style={{textAlign:'center'}}>
-                <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:'1.25rem'}}>9</div>
+                <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:isMobile?'1rem':'1.25rem'}}>9</div>
                 <div style={{color:'var(--color-text-secondary)',fontSize:'0.8rem'}}>Domains</div>
               </div>
               <div style={{width:'1px',height:'32px',background:'var(--color-border)'}}/>
               <div style={{textAlign:'center'}}>
-                <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:'1.25rem'}}>270</div>
+                <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:isMobile?'1rem':'1.25rem'}}>270</div>
                 <div style={{color:'var(--color-text-secondary)',fontSize:'0.8rem'}}>Career Track Tags</div>
               </div>
             </div>
@@ -226,8 +242,8 @@ export default function Landing() {
       </section>
 
       {/* ── Placement Hook ──────────────────────────────── */}
-      <section style={{padding:'80px 24px',textAlign:'center'}}>
-        <h2 style={{fontSize:'2rem',fontWeight:700,color:'var(--color-text-primary)',
+      <section style={{padding: isMobile ? '40px 16px' : '80px 24px', textAlign:'center'}}>
+        <h2 style={{fontSize: isMobile ? '1.5rem' : '2rem', fontWeight:700,color:'var(--color-text-primary)',
           marginBottom:'12px'}}>
           Your next project.<br/>
           <span style={{background:'linear-gradient(135deg, #6366f1, #38bdf8)',
@@ -235,16 +251,16 @@ export default function Landing() {
             backgroundClip:'text'}}>Your next job.</span>
         </h2>
         <p style={{color:'var(--color-text-secondary)',maxWidth:'560px',
-          margin:'0 auto 48px',lineHeight:1.6}}>
+          margin:'0 auto 48px',lineHeight:1.6,fontSize: isMobile ? '0.9rem' : undefined}}>
           Recruiters have seen 1000 todo apps and weather clones.
           ProblemPool gives you real Indian startup problems — with an AI
           build plan, tech stack, and MVP roadmap — so you ship something
           that actually belongs in your resume.
         </p>
-        <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',
+        <div style={{display:'grid',gridTemplateColumns: isMobile ? '1fr' : 'repeat(3,1fr)',
           gap:'24px',maxWidth:'900px',margin:'0 auto'}}>
           <div style={{background:'var(--color-bg-secondary)',border:'1px solid var(--color-border)',
-            borderRadius:'12px',padding:'32px 24px',textAlign:'left'}}>
+            borderRadius:'12px',padding: isMobile ? '20px' : '32px 24px',textAlign:'left'}}>
             <div style={{fontSize:'2rem',marginBottom:'16px'}}>🎯</div>
             <h3 style={{color:'var(--color-text-primary)',fontWeight:600,
               marginBottom:'8px'}}>Pick a Real Problem</h3>
@@ -253,7 +269,7 @@ export default function Landing() {
               pain — not made up by professors.</p>
           </div>
           <div style={{background:'var(--color-bg-secondary)',border:'1px solid var(--color-border)',
-            borderRadius:'12px',padding:'32px 24px',textAlign:'left'}}>
+            borderRadius:'12px',padding: isMobile ? '20px' : '32px 24px',textAlign:'left'}}>
             <div style={{fontSize:'2rem',marginBottom:'16px'}}>🤖</div>
             <h3 style={{color:'var(--color-text-primary)',fontWeight:600,
               marginBottom:'8px'}}>Get Your AI Build Plan</h3>
@@ -262,7 +278,7 @@ export default function Landing() {
               need to start building today.</p>
           </div>
           <div style={{background:'var(--color-bg-secondary)',border:'1px solid var(--color-border)',
-            borderRadius:'12px',padding:'32px 24px',textAlign:'left'}}>
+            borderRadius:'12px',padding: isMobile ? '20px' : '32px 24px',textAlign:'left'}}>
             <div style={{fontSize:'2rem',marginBottom:'16px'}}>📄</div>
             <h3 style={{color:'var(--color-text-primary)',fontWeight:600,
               marginBottom:'8px'}}>Add It to Your Resume</h3>
@@ -404,7 +420,10 @@ export default function Landing() {
               >
                 {pack.popular && (
                   <div style={{
-                    position: 'absolute', top: -13, left: '50%', transform: 'translateX(-50%)',
+                    position: 'relative',
+                    display: 'inline-block',
+                    alignSelf: 'flex-start',
+                    marginBottom: '0.75rem',
                     background: 'linear-gradient(90deg, var(--color-primary), #38bdf8)',
                     color: '#fff', fontSize: '0.65rem', fontWeight: 700,
                     padding: '0.22rem 0.875rem',

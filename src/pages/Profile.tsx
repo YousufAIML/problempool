@@ -21,6 +21,13 @@ export default function Profile() {
   const [payLoading, setPayLoading] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'submitted' | 'unlocked' | 'credits' | 'buy'>('submitted')
   const navigate = useNavigate()
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768)
+
+  useEffect(() => {
+    const handler = () => setIsMobile(window.innerWidth < 768)
+    window.addEventListener('resize', handler)
+    return () => window.removeEventListener('resize', handler)
+  }, [])
 
   useEffect(() => {
     if (!user) return
@@ -129,18 +136,18 @@ export default function Profile() {
     <div className="page-enter" style={{ padding: 'clamp(1.5rem, 4vw, 3rem) 0' }}>
       <div className="container" style={{ maxWidth: 900 }}>
         {/* Profile header */}
-        <div className="card" style={{ padding: 'clamp(1.25rem, 3vw, 2rem)', marginBottom: '1.5rem', display: 'flex', flexWrap: 'wrap', gap: '1.25rem', alignItems: 'center' }}>
+        <div className="card" style={{ padding: isMobile ? '16px' : 'clamp(1.25rem, 3vw, 2rem)', marginBottom: '1.5rem', display: 'flex', flexDirection: isMobile ? 'column' : 'row', flexWrap: 'wrap', gap: '1.25rem', alignItems: isMobile ? 'center' : 'center', textAlign: isMobile ? 'center' : undefined }}>
           <div style={{ width: 60, height: 60, borderRadius: '50%', background: 'rgba(14,165,233,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--text-lg)', fontWeight: 800, color: 'var(--color-primary)', flexShrink: 0 }}>
             {initials}
           </div>
-          <div style={{ flex: 1 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <h1 style={{ fontSize: 'var(--text-lg)', fontWeight: 800, marginBottom: '0.2rem' }}>
               {user?.user_metadata?.full_name || user?.email?.split('@')[0]}
             </h1>
             <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>{user?.email}</p>
           </div>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 'clamp(2rem, 5vw, 2.75rem)', fontWeight: 800, color: 'var(--color-primary)', letterSpacing: '-0.03em', lineHeight: 1 }}>{credits}</div>
+            <div style={{ fontSize: isMobile ? '2rem' : 'clamp(2rem, 5vw, 2.75rem)', fontWeight: 800, color: 'var(--color-primary)', letterSpacing: '-0.03em', lineHeight: 1 }}>{credits}</div>
             <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', justifyContent: 'center', marginTop: '0.25rem' }}>
               <Zap size={12} fill="currentColor" style={{ color: 'var(--color-primary)' }} /> credits
             </div>
@@ -155,12 +162,13 @@ export default function Profile() {
 
 
         {/* Tabs */}
-        <div style={{ display: 'flex', gap: '0.25rem', marginBottom: '1rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.25rem', marginBottom: '1rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
           {([['submitted', 'My Submissions', submitted.length], ['unlocked', 'Unlocked', unlocked.length], ['credits', 'Credit History', transactions.length], ['buy', 'Buy Credits', CREDIT_PACKS.length]] as const).map(([tab, label, count]) => (
             <button key={tab} onClick={() => setActiveTab(tab)}
-              className={`btn btn-sm ${activeTab === tab ? 'btn-primary' : 'btn-ghost'}`}>
+              className={`btn btn-sm ${activeTab === tab ? 'btn-primary' : 'btn-ghost'}`}
+              style={{ whiteSpace: 'nowrap', fontSize: isMobile ? '0.85rem' : undefined, flexShrink: 0 }}>
               {label}
-              <span style={{ background: activeTab === tab ? 'rgba(255,255,255,0.2)' : 'var(--color-surface-2)', borderRadius: '9999px', padding: '0.1rem 0.45rem', fontSize: '0.65rem', fontWeight: 700 }}>{count}</span>
+              {!isMobile && <span style={{ background: activeTab === tab ? 'rgba(255,255,255,0.2)' : 'var(--color-surface-2)', borderRadius: '9999px', padding: '0.1rem 0.45rem', fontSize: '0.65rem', fontWeight: 700 }}>{count}</span>}
             </button>
           ))}
         </div>

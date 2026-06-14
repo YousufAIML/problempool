@@ -19,7 +19,17 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
         <Link to={`/problems/${problem.id}`} style={{ textDecoration: 'none', flex: 1 }}>
-          <h3 style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--color-text)', lineHeight: 1.4, cursor: 'pointer' }}
+          <h3 style={{
+              fontSize: 'var(--text-sm)',
+              fontWeight: 700,
+              color: 'var(--color-text)',
+              lineHeight: 1.4,
+              cursor: 'pointer',
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+            }}
             onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-primary)')}
             onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text)')}
           >
@@ -74,8 +84,9 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
       })()}
 
       {/* Description with blur */}
-      <div className="watermark-container" style={{ flex: 1 }}>
-        <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', lineHeight: 1.6 }}
+      <div className="watermark-container" style={{ flex: 1, overflow: 'hidden', maxHeight: '7rem', minHeight: '4rem' }}>
+        <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', lineHeight: 1.6,
+          display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
           className={isLocked || notLoggedIn ? 'blur-lock' : ''}>
           {problem.description}
         </p>
