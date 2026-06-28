@@ -381,7 +381,7 @@ if (p.submitted_by) {
                 }}>
                   {[
                     { key: 'placement', label: '🎯 Placement', desc: 'Impress recruiters' },
-                    { key: 'hackathon', label: '⚡ Hackathon', desc: '48hr sprint' },
+                    { key: 'hackathon', label: '⚡ Hackathon', desc: '24hr sprint' },
                     { key: 'startup',   label: '🚀 Startup',   desc: 'Launch & validate' },
                   ].map(({ key, label, desc }) => (
                     <button

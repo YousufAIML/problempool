@@ -333,7 +333,7 @@ Week 4: [specific to this problem]
 - [Risk 2 + mitigation]
 
 ---PLAN:HACKATHON---
-## Build Plan: Hackathon (48 Hours)
+## Build Plan: Hackathon (24 Hours)
 Goal: Ship fast. Use BaaS, pre-built components, move at maximum speed.
 
 ### Recommended Tech Stack
@@ -344,11 +344,11 @@ React + Vite + Supabase + Vercel. Speed over code depth regardless of tracks.
 2. [Name]: [description]. Pro: [one sentence]. Con: [one sentence].
 3. [Name]: [description]. Pro: [one sentence]. Con: [one sentence].
 
-### Sprint Timeline (48 Hours)
+### Sprint Timeline (24 Hours)
 Hour 0-8: [specific to this problem]
 Hour 8-24: [specific to this problem]
 Hour 24-40: [specific to this problem]
-Hour 40-48: [specific to this problem]
+Hour 20-24: [specific to this problem]
 
 ### Key Risks
 - [Risk 1 + mitigation]

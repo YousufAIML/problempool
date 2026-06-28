@@ -13,7 +13,7 @@ ProblemPool (problempool.tech) helps BCA, BTech, and MCA students in India find 
 - AI-generated build plans for each problem with:
   - 3 solution approaches
   - Recommended tech stack (context-aware: Python/Pandas for data problems, MERN for web problems)
-  - MVP timeline (4 weeks for portfolio, 48 hours for hackathon, 8 weeks for startup)
+  - MVP timeline (4 weeks for portfolio, 24 hours for hackathon, 8 weeks for startup)
   - Key risks for Indian market
 - Career track tagging: MERN Stack, Data Analysis, Data Science, Data Engineering, Coding Practice
 - Problems sourced from real user submissions, SIH, and public hackathons
