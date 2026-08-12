@@ -10,9 +10,9 @@ const UNLOCK_COST = 10
 const AI_BUILD_COST = 15
 
 const GROQ_MODELS = [
-  'llama-3.3-70b-versatile',
-  'llama3-70b-8192',
-  'llama3-8b-8192',
+  'meta-llama/llama-4-maverick-17b-128e-instruct', // Best quality — Llama 4 Maverick
+  'meta-llama/llama-4-scout-17b-16e-instruct',      // Fast fallback — Llama 4 Scout
+  'llama-3.3-70b-versatile',                        // Safety net — still active
 ]
 
 serve(async (req) => {
