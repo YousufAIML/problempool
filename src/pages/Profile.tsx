@@ -92,7 +92,8 @@ export default function Profile() {
       description: `${pack.name} — ${pack.credits} credits`,
       order_id: data.order_id,
       handler: async (resp) => {
-        // Only send payment proof — server looks up user_id from DB by order_id
+        // Send only Razorpay payment proof — user_id and pack_id are looked up
+        // server-side from the order notes to prevent spoofing
         const { error: verifyErr } = await callEdgeFunction('verify-payment', {
           razorpay_payment_id: resp.razorpay_payment_id,
           razorpay_order_id:   resp.razorpay_order_id,

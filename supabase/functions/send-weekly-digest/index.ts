@@ -8,7 +8,7 @@ serve(async (req) => {
   // Fix 1: Authenticate the caller — only allow requests with the cron secret
   // Set CRON_SECRET in Supabase secrets to any long random string you choose
   const cronSecret = Deno.env.get('CRON_SECRET')
-  const incoming  = req.headers.get('x-cron-secret')
+  const incoming = req.headers.get('x-cron-secret')
   if (!cronSecret || incoming !== cronSecret) {
     return new Response('Unauthorized', { status: 401 })
   }

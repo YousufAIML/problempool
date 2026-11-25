@@ -2,7 +2,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const cors = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://problempool.tech',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
@@ -10,9 +10,10 @@ const UNLOCK_COST = 10
 const AI_BUILD_COST = 15
 
 const GROQ_MODELS = [
-  'meta-llama/llama-4-maverick-17b-128e-instruct', // Best quality — Llama 4 Maverick
-  'meta-llama/llama-4-scout-17b-16e-instruct',      // Fast fallback — Llama 4 Scout
-  'llama-3.3-70b-versatile',                        // Safety net — still active
+  'llama-3.3-70b-versatile',    // primary — fast + capable
+  'llama-3.1-70b-versatile',    // fallback 1 — same size, different version
+  'llama-3.1-8b-instant',       // fallback 2 — smallest, highest availability
+  'gemma2-9b-it',               // fallback 3 — Google model on Groq
 ]
 
 serve(async (req) => {
@@ -103,7 +104,7 @@ serve(async (req) => {
 
     // ── ACTION: ai_build ──────────────────────────────────────────────────────
     if (action === 'ai_build') {
-      // 1. Gate check
+      // 1. Gate check — must have unlocked the problem first
       const { data: isUnlocked } = await supabase
         .from('unlocked_problems')
         .select('problem_id')
@@ -115,24 +116,7 @@ serve(async (req) => {
         return json({ message: 'You must unlock this problem before generating a build plan.' }, 403)
       }
 
-      // 2. Check cache first — if plan exists serve it free, no Groq call needed
-      const { data: cachedPlan } = await supabase
-        .from('build_plan_cache')
-        .select('generated_plan')
-        .eq('problem_id', problem_id)
-        .maybeSingle()
-
-      if (cachedPlan?.generated_plan) {
-        console.log(`✅ Serving cached build plan for problem ${problem_id}`)
-        return json({
-          success: true,
-          content: cachedPlan.generated_plan,
-          credits_deducted: false,
-          from_cache: true,
-        })
-      }
-
-      // 3. Idempotency check
+      // 2. Idempotency check — has THIS user already paid for this problem?
       const { data: existingTx } = await supabase
         .from('credit_transactions')
         .select('id')
@@ -142,7 +126,29 @@ serve(async (req) => {
 
       const alreadyPurchased = !!existingTx
 
-      // 4. Deduct credits
+      // 3. If already purchased by THIS user — serve from cache (they paid before)
+      //    This is the ONLY case where we serve free — same user, already paid
+      if (alreadyPurchased) {
+        const { data: cachedPlan } = await supabase
+          .from('build_plan_cache')
+          .select('generated_plan')
+          .eq('problem_id', problem_id)
+          .maybeSingle()
+
+        if (cachedPlan?.generated_plan) {
+          console.log(`✅ User ${user_id} already purchased — serving from cache`)
+          return json({
+            success: true,
+            content: cachedPlan.generated_plan,
+            credits_deducted: false,
+            from_cache: true,
+          })
+        }
+        // Cache missing but user already paid — fall through to regenerate
+        console.log(`⚠️ Cache miss for already-purchased plan — regenerating`)
+      }
+
+      // 4. Deduct credits (only if first time purchase)
       if (!alreadyPurchased) {
         const { error: deductErr } = await supabase.rpc('deduct_credits', {
           p_user_id: user_id,
@@ -159,7 +165,25 @@ serve(async (req) => {
         }
       }
 
-      // 5. Fetch career tracks for this problem
+      // 5. Check cache AFTER credit deduction — saves Groq call if plan exists
+      //    New user pays credits, but gets cached plan instantly (no Groq needed)
+      const { data: cachedPlan } = await supabase
+        .from('build_plan_cache')
+        .select('generated_plan')
+        .eq('problem_id', problem_id)
+        .maybeSingle()
+
+      if (cachedPlan?.generated_plan) {
+        console.log(`✅ Serving cached plan to new user after credit deduction`)
+        return json({
+          success: true,
+          content: cachedPlan.generated_plan,
+          credits_deducted: !alreadyPurchased,
+          from_cache: true,
+        })
+      }
+
+      // 6. Fetch career tracks for this problem
       const { data: trackData } = await supabase
         .from('problem_career_tracks')
         .select('track')
@@ -171,18 +195,22 @@ serve(async (req) => {
       const tracksString = tracks.join(', ') || 'general'
       console.log(`Career tracks for ${problem_id}: ${tracksString}`)
 
-      // 6. Call Groq
+      // 7. Call Groq
       const GROQ_KEY = Deno.env.get('GROQ_API_KEY')
       if (!GROQ_KEY) {
+        console.error('GROQ_API_KEY secret is not set in this Edge Function!')
         if (!alreadyPurchased) await refundCredits(supabase, user_id, AI_BUILD_COST, problem_id)
         return json({ message: 'AI service not configured — credits refunded' }, 503)
       }
+      console.log(`GROQ_API_KEY present, length=${GROQ_KEY.length}, trying ${GROQ_MODELS.length} models`)
 
       const prompt = buildAllPlans(problem, tracksString)
       let content = ''
+      let usedModel = ''  // ── Bug #6 Fix: track which model actually succeeded
 
       for (const model of GROQ_MODELS) {
         try {
+          console.log(`Trying Groq model: ${model}`)
           const groqResp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
             method: 'POST',
             headers: {
@@ -212,27 +240,30 @@ serve(async (req) => {
           const groqData = await groqResp.json()
           content = groqData.choices?.[0]?.message?.content?.trim() ?? ''
           if (content) {
+            usedModel = model  // ── record actual model used
             console.log(`✅ Groq responded using model: ${model}`)
             break
+          } else {
+            console.warn(`Groq model ${model} returned empty content, trying next`)
           }
         } catch (fetchErr) {
           console.warn(`Groq fetch error for model ${model}:`, fetchErr)
         }
       }
 
-      // 7. All models failed
+      // 8. All models failed
       if (!content) {
         if (!alreadyPurchased) await refundCredits(supabase, user_id, AI_BUILD_COST, problem_id)
         return json({ message: 'AI service unavailable — credits refunded. Please try again later.' }, 503)
       }
 
-      // 8. Save to cache so future students get it free
+      // 9. Save to cache for future users
       const { error: cacheErr } = await supabase
         .from('build_plan_cache')
         .upsert({
           problem_id,
           generated_plan: content,
-          model_used: 'llama-3.3-70b-versatile',
+          model_used: usedModel,  // ── Bug #6 Fix: actual model, not hardcoded string
           created_at: new Date().toISOString(),
         }, { onConflict: 'problem_id' })
 
@@ -242,7 +273,7 @@ serve(async (req) => {
         console.log(`✅ Build plan cached for problem ${problem_id}`)
       }
 
-      // 9. Return
+      // 10. Return
       return json({
         success: true,
         content,
@@ -345,10 +376,10 @@ React + Vite + Supabase + Vercel. Speed over code depth regardless of tracks.
 3. [Name]: [description]. Pro: [one sentence]. Con: [one sentence].
 
 ### Sprint Timeline (24 Hours)
-Hour 0-8: [specific to this problem]
-Hour 8-24: [specific to this problem]
-Hour 24-40: [specific to this problem]
-Hour 20-24: [specific to this problem]
+Hour 0-4: [specific to this problem — setup, auth, DB schema]
+Hour 4-12: [specific to this problem — core features]
+Hour 12-20: [specific to this problem — UI polish + integration]
+Hour 20-24: [specific to this problem — testing + deployment + demo prep]
 
 ### Key Risks
 - [Risk 1 + mitigation]

@@ -22,8 +22,8 @@ serve(async (req) => {
   const RESEND = Deno.env.get('RESEND_API_KEY')!
 
   // Sanitize name — strip to plain text, no HTML allowed
-  const rawName    = typeof name === 'string' ? name.trim() : ''
-  const rawEmail   = typeof email === 'string' ? email.trim() : ''
+  const rawName = typeof name === 'string' ? name.trim() : ''
+  const rawEmail = typeof email === 'string' ? email.trim() : ''
   const displayName = escape(rawName || rawEmail.split('@')[0] || 'there')
 
   const html = `

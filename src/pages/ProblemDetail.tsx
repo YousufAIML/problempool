@@ -213,12 +213,21 @@ if (p.submitted_by) {
       hackathon: '---PLAN:HACKATHON---',
       startup:   '---PLAN:STARTUP---',
     }
-    const endMarker = '---END---'
-    const start = content.indexOf(markers[context])
+    // Ordered list so we know what comes after each plan
+    const markerOrder = ['---PLAN:PLACEMENT---', '---PLAN:HACKATHON---', '---PLAN:STARTUP---', '---END---']
+    const startMarker = markers[context]
+    const start = content.indexOf(startMarker)
     if (start === -1) return content
-    const end = content.indexOf(endMarker)
-    const planStart = start + markers[context].length
-    return content.slice(planStart, end === -1 ? undefined : end).trim()
+
+    const planStart = start + startMarker.length
+
+    // Find the NEXT section boundary after planStart (next plan header or ---END---)
+    const nextMarkerIdx = markerOrder
+      .slice(markerOrder.indexOf(startMarker) + 1) // only markers that come AFTER current
+      .map(m => content.indexOf(m, planStart))
+      .find(i => i !== -1)
+
+    return content.slice(planStart, nextMarkerIdx).trim()
   }
 
   if (loading) return (

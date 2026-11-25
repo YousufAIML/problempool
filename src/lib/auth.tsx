@@ -44,12 +44,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .insert({ user_id: u.id, credits: 100, digest_opt_in: false })
 
     if (!error) {
-      // Successfully inserted — first ever login
-      await supabase.from('credit_transactions').insert({
-        user_id: u.id,
-        amount: 100,
-        reason: 'Welcome bonus',
-      })
+      // Successfully inserted — first ever login.
+      // Insert welcome bonus transaction with ON CONFLICT DO NOTHING so that
+      // even if two tabs race here, the transaction is only recorded once.
+      await supabase.from('credit_transactions').upsert(
+        { user_id: u.id, amount: 100, reason: 'Welcome bonus' },
+        { onConflict: 'user_id,reason', ignoreDuplicates: true }
+      )
       await callEdgeFunction('send-welcome-email', {
         email: u.email,
         name: u.user_metadata?.full_name,
