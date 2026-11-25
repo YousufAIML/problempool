@@ -356,7 +356,7 @@ if (p.submitted_by) {
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
                 <Cpu size={18} style={{ color: 'var(--color-primary)' }} />
                 <h2 style={{ fontSize: 'var(--text-base)', fontWeight: 700 }}>AI Build Plan</h2>
-                <span className="badge badge-primary" style={{ marginLeft: 'auto' }}>Powered by Llama 3.3</span>
+                <span className="badge badge-primary" style={{ marginLeft: 'auto' }}>Powered by Groq AI</span>
                 <button
                   onClick={() => {
                     const win = window.open('', '_blank')
@@ -425,34 +425,132 @@ if (p.submitted_by) {
                   ))}
                 </div>
 
-                {getPlanForContext(aiBuildContent, buildContext).split('\n').map((line, i) => {
-                  if (line.startsWith('### ')) return (
-                    <h4 key={i} style={{ fontSize: 'var(--text-sm)', fontWeight: 700, margin: '1rem 0 0.25rem', color: 'var(--color-text-primary)', letterSpacing: '0.01em' }}>
-                      {line.replace('### ', '')}
-                    </h4>
-                  )
-                  if (line.startsWith('## ')) return (
-                    <h3 key={i} style={{ fontSize: 'var(--text-base)', fontWeight: 700, margin: '1.25rem 0 0.5rem', color: 'var(--color-primary)', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.25rem' }}>
-                      {line.replace('## ', '')}
-                    </h3>
-                  )
-                  if (line.startsWith('* ') || line.startsWith('- ')) return (
-                    <div key={i} style={{ display: 'flex', gap: '0.5rem', margin: '0.2rem 0', paddingLeft: '0.5rem' }}>
-                      <span style={{ color: 'var(--color-primary)', fontWeight: 700, flexShrink: 0 }}>·</span>
-                      <span dangerouslySetInnerHTML={{ __html: line.replace(/^\* |^- /, '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') }} />
-                    </div>
-                  )
-                  if (/^\d+\. /.test(line)) return (
-                    <div key={i} style={{ display: 'flex', gap: '0.5rem', margin: '0.2rem 0', paddingLeft: '0.5rem' }}>
-                      <span style={{ color: 'var(--color-primary)', fontWeight: 700, flexShrink: 0, minWidth: '1.2rem' }}>{line.match(/^\d+/)?.[0]}.</span>
-                      <span dangerouslySetInnerHTML={{ __html: line.replace(/^\d+\. /, '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') }} />
-                    </div>
-                  )
-                  if (line.trim() === '') return <div key={i} style={{ height: '0.5rem' }} />
-                  return (
-                    <p key={i} style={{ margin: '0.2rem 0' }} dangerouslySetInnerHTML={{ __html: line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') }} />
-                  )
-                })}
+                {(() => {
+                  const planText = getPlanForContext(aiBuildContent, buildContext)
+                  const lines = planText.split('\n')
+                  const elements: React.ReactNode[] = []
+                  let idx = 0
+
+                  const bold = (s: string) =>
+                    s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                      .replace(/`(.+?)`/g, '<code style="background:var(--color-surface-2);padding:1px 4px;border-radius:3px;font-size:0.85em">$1</code>')
+
+                  while (idx < lines.length) {
+                    const line = lines[idx]
+
+                    // ── Table: group consecutive | lines ──────────────────
+                    if (line.trim().startsWith('|')) {
+                      const tableLines: string[] = []
+                      while (idx < lines.length && lines[idx].trim().startsWith('|')) {
+                        tableLines.push(lines[idx])
+                        idx++
+                      }
+                      const rows = tableLines.filter(l => !/^\|[\s\-:|]+\|$/.test(l.trim()))
+                      elements.push(
+                        <div key={`t${idx}`} style={{ overflowX: 'auto', margin: '0.75rem 0' }}>
+                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-xs)' }}>
+                            <tbody>
+                              {rows.map((row, ri) => {
+                                const cells = row.split('|').filter(c => c.trim() !== '').map(c => c.trim())
+                                return (
+                                  <tr key={ri} style={{ background: ri === 0 ? 'var(--color-surface-2)' : ri % 2 === 0 ? 'rgba(0,0,0,0.02)' : 'transparent' }}>
+                                    {cells.map((cell, ci) => (
+                                      ri === 0
+                                        ? <th key={ci} style={{ padding: '0.4rem 0.6rem', border: '1px solid var(--color-border)', textAlign: 'left', fontWeight: 700 }} dangerouslySetInnerHTML={{ __html: bold(cell) }} />
+                                        : <td key={ci} style={{ padding: '0.4rem 0.6rem', border: '1px solid var(--color-border)', textAlign: 'left', verticalAlign: 'top' }} dangerouslySetInnerHTML={{ __html: bold(cell) }} />
+                                    ))}
+                                  </tr>
+                                )
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )
+                      continue
+                    }
+
+                    // ── Blockquote ─────────────────────────────────────────
+                    if (line.startsWith('> ')) {
+                      elements.push(
+                        <div key={`bq${idx}`} style={{ borderLeft: '3px solid var(--color-primary)', paddingLeft: '0.75rem', margin: '0.4rem 0', color: 'var(--color-text-secondary)', fontStyle: 'italic', fontSize: 'var(--text-xs)' }}
+                          dangerouslySetInnerHTML={{ __html: bold(line.replace(/^> /, '')) }} />
+                      )
+                      idx++; continue
+                    }
+
+                    // ── H2 ─────────────────────────────────────────────────
+                    if (line.startsWith('## ')) {
+                      elements.push(
+                        <h3 key={`h2${idx}`} style={{ fontSize: 'var(--text-base)', fontWeight: 700, margin: '1.25rem 0 0.5rem', color: 'var(--color-primary)', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.25rem' }}>
+                          {line.replace('## ', '')}
+                        </h3>
+                      )
+                      idx++; continue
+                    }
+
+                    // ── H3 ─────────────────────────────────────────────────
+                    if (line.startsWith('### ')) {
+                      elements.push(
+                        <h4 key={`h3${idx}`} style={{ fontSize: 'var(--text-sm)', fontWeight: 700, margin: '1rem 0 0.25rem', color: 'var(--color-text-primary)', letterSpacing: '0.01em' }}>
+                          {line.replace('### ', '')}
+                        </h4>
+                      )
+                      idx++; continue
+                    }
+
+                    // ── H4 ─────────────────────────────────────────────────
+                    if (line.startsWith('#### ')) {
+                      elements.push(
+                        <h5 key={`h4${idx}`} style={{ fontSize: 'var(--text-sm)', fontWeight: 600, margin: '0.75rem 0 0.2rem', color: 'var(--color-text-primary)' }}>
+                          {line.replace('#### ', '')}
+                        </h5>
+                      )
+                      idx++; continue
+                    }
+
+                    // ── Horizontal rule ────────────────────────────────────
+                    if (line.trim() === '---' || line.trim() === '***') {
+                      elements.push(<hr key={`hr${idx}`} style={{ border: 'none', borderTop: '1px solid var(--color-border)', margin: '1rem 0' }} />)
+                      idx++; continue
+                    }
+
+                    // ── Bullet ─────────────────────────────────────────────
+                    if (line.startsWith('* ') || line.startsWith('- ') || line.startsWith('• ')) {
+                      elements.push(
+                        <div key={`b${idx}`} style={{ display: 'flex', gap: '0.5rem', margin: '0.2rem 0', paddingLeft: '0.5rem' }}>
+                          <span style={{ color: 'var(--color-primary)', fontWeight: 700, flexShrink: 0 }}>·</span>
+                          <span dangerouslySetInnerHTML={{ __html: bold(line.replace(/^\* |^- |^• /, '')) }} />
+                        </div>
+                      )
+                      idx++; continue
+                    }
+
+                    // ── Numbered list ──────────────────────────────────────
+                    if (/^\d+\. /.test(line)) {
+                      elements.push(
+                        <div key={`n${idx}`} style={{ display: 'flex', gap: '0.5rem', margin: '0.2rem 0', paddingLeft: '0.5rem' }}>
+                          <span style={{ color: 'var(--color-primary)', fontWeight: 700, flexShrink: 0, minWidth: '1.2rem' }}>{line.match(/^\d+/)?.[0]}.</span>
+                          <span dangerouslySetInnerHTML={{ __html: bold(line.replace(/^\d+\. /, '')) }} />
+                        </div>
+                      )
+                      idx++; continue
+                    }
+
+                    // ── Empty line ─────────────────────────────────────────
+                    if (line.trim() === '') {
+                      elements.push(<div key={`sp${idx}`} style={{ height: '0.5rem' }} />)
+                      idx++; continue
+                    }
+
+                    // ── Plain paragraph ────────────────────────────────────
+                    elements.push(
+                      <p key={`p${idx}`} style={{ margin: '0.2rem 0' }} dangerouslySetInnerHTML={{ __html: bold(line) }} />
+                    )
+                    idx++
+                  }
+
+                  return elements
+                })()}
               </div>
             </div>
           )}

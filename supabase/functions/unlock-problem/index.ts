@@ -10,10 +10,9 @@ const UNLOCK_COST = 10
 const AI_BUILD_COST = 15
 
 const GROQ_MODELS = [
-  'llama-3.3-70b-versatile',    // primary — fast + capable
-  'llama-3.1-70b-versatile',    // fallback 1 — same size, different version
-  'llama-3.1-8b-instant',       // fallback 2 — smallest, highest availability
-  'gemma2-9b-it',               // fallback 3 — Google model on Groq
+  'openai/gpt-oss-20b',    // primary — 1000 T/s, developer plan accessible
+  'openai/gpt-oss-120b',   // fallback — 500 T/s, higher quality
+  'qwen/qwen3.8-27b',      // fallback — 450 T/s, preview tier
 ]
 
 serve(async (req) => {
