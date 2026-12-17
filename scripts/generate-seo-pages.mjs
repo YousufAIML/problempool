@@ -28,14 +28,14 @@ const pages = [
     path: '/privacy',
     title: 'Privacy Policy — ProblemPool',
     description:
-      'Learn how ProblemPool collects, uses, and protects your data, including AI processing and payment information.',
+      'Learn how ProblemPool collects, uses, and protects your data, including AI processing, cookies, and third-party services.',
   },
   {
     route: 'terms',
     path: '/terms',
     title: 'Terms of Service — ProblemPool',
     description:
-      'Read the terms and conditions for using ProblemPool, including acceptable use, credits, and AI-generated content.',
+      'Read the terms and conditions for using ProblemPool, including acceptable use, user submissions, and AI-generated content.',
   },
 ]
 

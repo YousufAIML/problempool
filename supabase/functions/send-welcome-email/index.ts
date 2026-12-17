@@ -20,6 +20,9 @@ serve(async (req) => {
 
   const { email, name } = await req.json()
   const RESEND = Deno.env.get('RESEND_API_KEY')!
+  // Set SHOW_BILLING_UI=true in Supabase secrets when the paid/credit
+  // experience is re-enabled; defaults to the free-access messaging.
+  const paidMode = Deno.env.get('SHOW_BILLING_UI') === 'true'
 
   // Sanitize name — strip to plain text, no HTML allowed
   const rawName = typeof name === 'string' ? name.trim() : ''
@@ -40,13 +43,21 @@ serve(async (req) => {
     </div>
     <div style="padding:2rem 2.5rem;">
       <h1 style="font-size:1.5rem;font-weight:800;color:#111827;margin:0 0 0.5rem;">Welcome, ${displayName}! 🎉</h1>
+      ${paidMode ? `
       <p style="color:#6b7280;line-height:1.7;margin:0 0 1.5rem;">You've joined ProblemPool, the home for real-world problem statements and AI build plans. Your account comes loaded with <strong style="color:#0ea5e9;">100 free credits</strong> to get started.</p>
       <div style="background:#f8f9fb;border-radius:8px;padding:1.25rem;margin-bottom:1.5rem;">
         <h3 style="font-size:0.875rem;font-weight:700;color:#374151;margin:0 0 0.75rem;text-transform:uppercase;letter-spacing:0.05em;">What you can do with your credits</h3>
         <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;border-bottom:1px solid #e2e4e9;font-size:0.875rem;"><span style="color:#374151;">🔓 Unlock full problem details</span><span style="color:#0ea5e9;font-weight:600;">10 credits each</span></div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;border-bottom:1px solid #e2e4e9;font-size:0.875rem;"><span style="color:#374151;">🤖 Get AI build plans</span><span style="color:#0ea5e9;font-weight:600;">15 credits each</span></div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;font-size:0.875rem;"><span style="color:#374151;">📝 Submit approved problems</span><span style="color:#0ea5e9;font-weight:600;">Earn +5 credits</span></div>
-      </div>
+      </div>` : `
+      <p style="color:#6b7280;line-height:1.7;margin:0 0 1.5rem;">You've joined ProblemPool, the home for real-world problem statements and AI build plans. Every published problem and AI build plan is <strong style="color:#0ea5e9;">free to explore</strong> — no credits or card needed.</p>
+      <div style="background:#f8f9fb;border-radius:8px;padding:1.25rem;margin-bottom:1.5rem;">
+        <h3 style="font-size:0.875rem;font-weight:700;color:#374151;margin:0 0 0.75rem;text-transform:uppercase;letter-spacing:0.05em;">What you can do</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;border-bottom:1px solid #e2e4e9;font-size:0.875rem;"><span style="color:#374151;">🔍 Browse real problems across 9 domains</span><span style="color:#0ea5e9;font-weight:600;">Free</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;border-bottom:1px solid #e2e4e9;font-size:0.875rem;"><span style="color:#374151;">🤖 Generate AI build plans</span><span style="color:#0ea5e9;font-weight:600;">Free</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;font-size:0.875rem;"><span style="color:#374151;">📝 Submit your own problems</span><span style="color:#0ea5e9;font-weight:600;">Share with builders</span></div>
+      </div>`}
       <a href="https://problempool.tech/problems" style="display:block;text-align:center;background:#0ea5e9;color:#fff;text-decoration:none;padding:0.875rem;border-radius:8px;font-weight:700;font-size:1rem;">Browse Problems →</a>
     </div>
     <div style="padding:1rem 2.5rem 1.5rem;border-top:1px solid #e2e4e9;text-align:center;">
@@ -62,7 +73,7 @@ serve(async (req) => {
     body: JSON.stringify({
       from: 'ProblemPool <noreply@mail.problempool.tech>',
       to: [rawEmail],
-      subject: 'Welcome to ProblemPool — 100 free credits inside 🎉',
+      subject: paidMode ? 'Welcome to ProblemPool — 100 free credits inside 🎉' : 'Welcome to ProblemPool 🎉',
       html,
     }),
   })

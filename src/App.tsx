@@ -44,13 +44,13 @@ function RouteSeo() {
     } else if (path === '/privacy') {
       setSeo({
         title: 'Privacy Policy — ProblemPool',
-        description: 'Learn how ProblemPool collects, uses, and protects your data, including AI processing and payment information.',
+        description: 'Learn how ProblemPool collects, uses, and protects your data, including AI processing, cookies, and third-party services.',
         path: '/privacy',
       })
     } else if (path === '/terms') {
       setSeo({
         title: 'Terms of Service — ProblemPool',
-        description: 'Read the terms and conditions for using ProblemPool, including acceptable use, credits, and AI-generated content.',
+        description: 'Read the terms and conditions for using ProblemPool, including acceptable use, user submissions, and AI-generated content.',
         path: '/terms',
       })
     } else if (path === '/auth' || path === '/profile' || path === '/admin') {

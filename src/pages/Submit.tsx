@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
 import type { Domain, Difficulty, Feasibility } from '../types'
 import { gsap, useGsap } from '../lib/animations'
+import { SHOW_BILLING_UI } from '../config/features'
 
 interface ValidateResult {
   cleaned_title?: string
@@ -122,7 +123,9 @@ export default function Submit() {
         </div>
         <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 800, marginBottom: '0.5rem' }}>Problem Submitted!</h2>
         <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)', marginBottom: '1.5rem', lineHeight: 1.6 }}>
-          Your problem is pending admin review. You'll earn <strong>+5 credits</strong> once approved.
+          {SHOW_BILLING_UI
+            ? <>Your problem is pending admin review. You'll earn <strong>+5 credits</strong> once approved.</>
+            : 'Your problem is pending admin review. Once approved, it will be published to the public library.'}
         </p>
         <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
           <button onClick={() => { setStep('form'); setForm({ title: '', domain_id: '', who_faces_it: '', description: '', difficulty: 'Medium', feasibility: 'Medium' }); setValidated(null) }} className="btn btn-secondary">Submit Another</button>

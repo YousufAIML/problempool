@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { FREE_ACCESS_MODE, SHOW_BILLING_UI } from '../config/features'
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div style={{ marginBottom: '2.5rem' }}>
@@ -30,6 +31,9 @@ const Li = ({ children }: { children: React.ReactNode }) => (
 
 export default function PrivacyPolicy() {
   const navigate = useNavigate()
+  // Keep legal copy in sync with the active experience; the original
+  // credit/payment terms return when the paid flags are re-enabled.
+  const paidTerms = SHOW_BILLING_UI || !FREE_ACCESS_MODE
 
   return (
     <div style={{
@@ -75,7 +79,7 @@ export default function PrivacyPolicy() {
             marginBottom: '0.5rem',
           }}>Privacy Policy</h1>
           <p style={{ color: 'var(--color-text-faint)', fontSize: 'var(--text-sm)', margin: 0 }}>
-            Last updated: May 2026 &nbsp;·&nbsp; Effective immediately upon use of ProblemPool
+            Last updated: December 2026 &nbsp;·&nbsp; Effective immediately upon use of ProblemPool
           </p>
         </div>
 
@@ -97,19 +101,27 @@ export default function PrivacyPolicy() {
           <P><strong style={{ color: 'var(--color-text)' }}>c) Usage Data</strong></P>
           <ul style={{ margin: 0, paddingLeft: '0.25rem', listStyle: 'disc' }}>
             <Li>Pages visited and features used</Li>
-            <Li>Credit balance, transactions, and unlock history</Li>
+            {paidTerms
+              ? <Li>Credit balance, transactions, and unlock history</Li>
+              : <Li>Submitted problems and AI build plans you generate</Li>}
             <Li>Browser type, device type, and approximate location (country/region)</Li>
             <Li>IP address and session timestamps</Li>
           </ul>
           <P><strong style={{ color: 'var(--color-text)' }}>d) Payment Information</strong></P>
-          <P>Payments are processed exclusively by Razorpay. We do not collect, store, or have access to your card number, banking PIN, or any sensitive payment credentials. We only store the transaction ID and credit amount associated with your purchase.</P>
+          {SHOW_BILLING_UI ? (
+            <P>Payments are processed exclusively by Razorpay. We do not collect, store, or have access to your card number, banking PIN, or any sensitive payment credentials. We only store the transaction ID and credit amount associated with your purchase.</P>
+          ) : (
+            <P>ProblemPool does not currently process payments or collect payment information. We do not ask for or store card numbers, banking PINs, or other payment credentials. If paid features are introduced in the future, this policy will be updated before any payment information is collected.</P>
+          )}
         </Section>
 
         <Section title="3. How We Use Your Information">
           <ul style={{ margin: 0, paddingLeft: '0.25rem', listStyle: 'disc' }}>
             <Li>To authenticate you and maintain your account session</Li>
-            <Li>To manage your credit balance and process credit transactions</Li>
-            <Li>To display your submitted problems and unlock history in your profile</Li>
+            {paidTerms
+              ? <Li>To manage your credit balance and process credit transactions</Li>
+              : <Li>To manage your account, submissions, and generated build plans</Li>}
+            <Li>To display your submitted problems{paidTerms ? ' and unlock history' : ''} in your profile</Li>
             <Li>To send transactional emails (e.g., welcome email, weekly digest) when opted in</Li>
             <Li>To improve platform quality, curate the problem library, and detect abuse</Li>
             <Li>To comply with applicable laws and respond to legal requests</Li>
@@ -118,26 +130,51 @@ export default function PrivacyPolicy() {
 
         <Section title="4. AI Processing of Submitted Problems">
           <P>
-            When you submit a problem, the content is sent to Groq's API, which processes it using the LLaMA 70B large language model to validate, score, and refine your submission. Groq may retain API request data in accordance with their own privacy policy.
+            When you submit a problem, the content is sent to Groq's API, which processes it using OpenAI's GPT-OSS open-weight models to validate, score, and refine your submission. Groq may retain API request data in accordance with their own privacy policy.
           </P>
           <P>
             AI-generated MVP build plans (tech stack, 4-week timeline, and solution suggestions) are generated using the same pipeline. These outputs are stored against your account to enable future retrieval.
           </P>
           <P>
-            By submitting a problem, you acknowledge and consent to your submitted content being processed by third-party AI infrastructure (Groq / LLaMA 70B).
+            By submitting a problem, you acknowledge and consent to your submitted content being processed by third-party AI infrastructure (Groq, powered by OpenAI's GPT-OSS models).
           </P>
         </Section>
 
-        <Section title="5. Credit System & Payments">
-          <P>
-            ProblemPool operates on a credit-based system. Credits are a non-monetary, non-transferable in-platform utility. You receive 100 free credits upon signup. Additional credits can be purchased via Razorpay at the rates displayed on the platform.
-          </P>
-          <P>
-            All payment transactions are processed by Razorpay and are subject to Razorpay's privacy policy and terms. ProblemPool only receives a webhook confirmation of payment success and the associated credit amount to credit to your account.
-          </P>
-          <P>
-            Credit balances, purchase history, and usage logs are stored securely in our Supabase-hosted database and are associated with your account.
-          </P>
+        <Section title={paidTerms ? '5. Credit System & Payments' : '5. Free Access & Payments'}>
+          {paidTerms ? (
+            <>
+              <P>
+                ProblemPool operates on a credit-based system. Credits are a non-monetary, non-transferable in-platform utility. You receive 100 free credits upon signup.{SHOW_BILLING_UI ? ' Additional credits can be purchased via Razorpay at the rates displayed on the platform.' : ''}
+              </P>
+              {SHOW_BILLING_UI && (
+                <>
+                  <P>
+                    All payment transactions are processed by Razorpay and are subject to Razorpay's privacy policy and terms. ProblemPool only receives a webhook confirmation of payment success and the associated credit amount to credit to your account.
+                  </P>
+                  <P>
+                    Credit balances, purchase history, and usage logs are stored securely in our Supabase-hosted database and are associated with your account.
+                  </P>
+                </>
+              )}
+              {!SHOW_BILLING_UI && (
+                <P>
+                  ProblemPool does not currently process payments or collect payment information. Credit balances and usage logs are stored securely in our Supabase-hosted database and are associated with your account.
+                </P>
+              )}
+            </>
+          ) : (
+            <>
+              <P>
+                ProblemPool is currently free to use. All published problems and AI build plans are available without credits or payment, and we do not collect payment information.
+              </P>
+              <P>
+                Account activity and usage logs are stored securely in our Supabase-hosted database and are associated with your account.
+              </P>
+              <P>
+                If we introduce paid features in the future, we will update this Privacy Policy before collecting any payment information or processing any payment.
+              </P>
+            </>
+          )}
         </Section>
 
         <Section title="6. Data Sharing & Third Parties">
@@ -148,8 +185,10 @@ export default function PrivacyPolicy() {
           <ul style={{ margin: 0, paddingLeft: '0.25rem', listStyle: 'disc' }}>
             <Li><strong style={{ color: 'var(--color-text)' }}>Supabase</strong> — Database, authentication, and storage infrastructure</Li>
             <Li><strong style={{ color: 'var(--color-text)' }}>Google OAuth</strong> — Sign-in authentication</Li>
-            <Li><strong style={{ color: 'var(--color-text)' }}>Razorpay</strong> — Payment processing</Li>
-            <Li><strong style={{ color: 'var(--color-text)' }}>Groq (LLaMA 70B)</strong> — AI validation and content generation</Li>
+            {SHOW_BILLING_UI && (
+              <Li><strong style={{ color: 'var(--color-text)' }}>Razorpay</strong> — Payment processing</Li>
+            )}
+            <Li><strong style={{ color: 'var(--color-text)' }}>Groq (OpenAI GPT-OSS models)</strong> — AI validation and content generation</Li>
             <Li><strong style={{ color: 'var(--color-text)' }}>Vercel</strong> — Web hosting and CDN</Li>
           </ul>
           <P>

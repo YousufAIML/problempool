@@ -5,6 +5,7 @@ import { supabase, callEdgeFunction } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
 import type { Problem } from '../types'
+import { SHOW_BILLING_UI } from '../config/features'
 
 export default function Admin() {
   const { user } = useAuth()
@@ -49,7 +50,7 @@ export default function Admin() {
     }
 
     setProblems(prev => prev.filter(p => p.id !== problem.id))
-    toast('success', 'Problem approved! Submitter earned +5 credits.')
+    toast('success', SHOW_BILLING_UI ? 'Problem approved! Submitter earned +5 credits.' : 'Problem approved and published to the library.')
     setActionLoading(null)
   }
 
