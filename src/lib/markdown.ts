@@ -26,7 +26,7 @@ export const PLAN_MARKDOWN_CSS = `
 .ai-plan-md .md-table-scroll { overflow-x: auto; margin: 0.85rem 0; border: 1px solid var(--color-border, #e5e7eb); border-radius: 10px; -webkit-overflow-scrolling: touch; }
 .ai-plan-md .md-table { width: 100%; border-collapse: collapse; font-size: var(--text-xs, 0.78rem); line-height: 1.55; }
 .ai-plan-md .md-table.md-table-wide { min-width: 560px; }
-.ai-plan-md .md-table th { background: var(--color-surface-2, #f3f4f6); font-weight: 700; text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--color-border, #e5e7eb); color: var(--color-text, #111827); }
+.ai-plan-md .md-table th { background: var(--color-surface-2, #f3f4f6); font-weight: 700; text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--color-border, #e5e7eb); color: var(--color-text, #111827); white-space: nowrap; }
 .ai-plan-md .md-table td { padding: 0.5rem 0.65rem; border-top: 1px solid var(--color-border, #e5e7eb); vertical-align: top; }
 .ai-plan-md .md-table th + th, .ai-plan-md .md-table td + td { border-left: 1px solid var(--color-border, #e5e7eb); }
 .ai-plan-md .md-table tbody tr:nth-child(even) { background: rgba(148, 163, 184, 0.08); }
