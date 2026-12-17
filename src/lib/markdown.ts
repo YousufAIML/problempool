@@ -7,26 +7,26 @@ export const PLAN_MARKDOWN_CSS = `
 .ai-plan-md { font-size: var(--text-sm, 0.875rem); line-height: 1.75; color: var(--color-text, #111827); overflow-wrap: anywhere; }
 .ai-plan-md > :first-child { margin-top: 0; }
 .ai-plan-md p { margin: 0.45rem 0; }
-.ai-plan-md strong { font-weight: 700; color: var(--color-text-primary, inherit); }
+.ai-plan-md strong { font-weight: 700; color: var(--color-text, inherit); }
 .ai-plan-md a { color: var(--color-primary, #2563eb); text-decoration: underline; }
 .ai-plan-md code { background: var(--color-surface-2, #f3f4f6); padding: 1px 5px; border-radius: 4px; font-size: 0.85em; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .ai-plan-md pre { background: var(--color-surface-2, #f3f4f6); border: 1px solid var(--color-border, #e5e7eb); border-radius: 8px; padding: 0.75rem 0.9rem; overflow-x: auto; margin: 0.75rem 0; }
 .ai-plan-md pre code { background: transparent; padding: 0; font-size: 0.8rem; }
 .ai-plan-md h3.md-h1, .ai-plan-md h3.md-h2 { font-size: var(--text-base, 1rem); font-weight: 800; letter-spacing: -0.01em; margin: 1.35rem 0 0.5rem; color: var(--color-primary, #2563eb); border-bottom: 1px solid var(--color-border, #e5e7eb); padding-bottom: 0.3rem; }
-.ai-plan-md h4.md-h3 { font-size: var(--text-sm, 0.9rem); font-weight: 700; margin: 1.05rem 0 0.3rem; color: var(--color-text-primary, #111827); }
-.ai-plan-md h5.md-h4 { font-size: var(--text-sm, 0.875rem); font-weight: 600; margin: 0.85rem 0 0.2rem; color: var(--color-text-primary, #111827); }
+.ai-plan-md h4.md-h3 { font-size: var(--text-sm, 0.9rem); font-weight: 700; margin: 1.05rem 0 0.3rem; color: var(--color-text, #111827); }
+.ai-plan-md h5.md-h4 { font-size: var(--text-sm, 0.875rem); font-weight: 600; margin: 0.85rem 0 0.2rem; color: var(--color-text, #111827); }
 .ai-plan-md ul, .ai-plan-md ol { margin: 0.4rem 0; padding-left: 1.3rem; }
 .ai-plan-md li { margin: 0.25rem 0; padding-left: 0.1rem; }
 .ai-plan-md li::marker { color: var(--color-primary, #2563eb); font-weight: 700; }
 .ai-plan-md li.md-indent-1 { margin-left: 1rem; }
 .ai-plan-md li.md-indent-2 { margin-left: 2rem; }
 .ai-plan-md li.md-indent-3 { margin-left: 3rem; }
-.ai-plan-md blockquote { border-left: 3px solid var(--color-primary, #2563eb); padding: 0.35rem 0 0.35rem 0.75rem; margin: 0.6rem 0; color: var(--color-text-secondary, #4b5563); font-style: italic; font-size: var(--text-xs, 0.8rem); }
+.ai-plan-md blockquote { border-left: 3px solid var(--color-primary, #2563eb); padding: 0.35rem 0 0.35rem 0.75rem; margin: 0.6rem 0; color: var(--color-text-muted, #6b7280); font-style: italic; font-size: var(--text-xs, 0.8rem); }
 .ai-plan-md hr { border: none; border-top: 1px solid var(--color-border, #e5e7eb); margin: 1rem 0; }
 .ai-plan-md .md-table-scroll { overflow-x: auto; margin: 0.85rem 0; border: 1px solid var(--color-border, #e5e7eb); border-radius: 10px; -webkit-overflow-scrolling: touch; }
 .ai-plan-md .md-table { width: 100%; border-collapse: collapse; font-size: var(--text-xs, 0.78rem); line-height: 1.55; }
 .ai-plan-md .md-table.md-table-wide { min-width: 560px; }
-.ai-plan-md .md-table th { background: var(--color-surface-2, #f3f4f6); font-weight: 700; text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--color-border, #e5e7eb); color: var(--color-text-primary, #111827); }
+.ai-plan-md .md-table th { background: var(--color-surface-2, #f3f4f6); font-weight: 700; text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--color-border, #e5e7eb); color: var(--color-text, #111827); }
 .ai-plan-md .md-table td { padding: 0.5rem 0.65rem; border-top: 1px solid var(--color-border, #e5e7eb); vertical-align: top; }
 .ai-plan-md .md-table th + th, .ai-plan-md .md-table td + td { border-left: 1px solid var(--color-border, #e5e7eb); }
 .ai-plan-md .md-table tbody tr:nth-child(even) { background: rgba(148, 163, 184, 0.08); }

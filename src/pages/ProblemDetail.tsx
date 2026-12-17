@@ -352,7 +352,7 @@ if (p.submitted_by) {
                     const title = escapeHtml(problem?.title ?? 'Build Plan')
                     const contextLabel = buildContext.charAt(0).toUpperCase() + buildContext.slice(1)
                     const html = `<!DOCTYPE html><html><head><title>${title} — ${contextLabel} Build Plan — ProblemPool</title><style>
-:root{--color-primary:#2563eb;--color-text:#111827;--color-text-primary:#111827;--color-text-secondary:#4b5563;--color-border:#e5e7eb;--color-surface-2:#f3f4f6;--text-xs:0.78rem;--text-sm:0.9rem;--text-base:1rem}
+:root{--color-primary:#2563eb;--color-text:#111827;--color-text-muted:#6b7280;--color-border:#e5e7eb;--color-surface-2:#f3f4f6;--text-xs:0.78rem;--text-sm:0.9rem;--text-base:1rem}
 body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:2rem auto;padding:0 1rem;color:#111;line-height:1.7}
 .doc-title{font-size:1.4rem;font-weight:800;margin-bottom:0.25rem}
 .doc-sub{color:#6b7280;margin-bottom:1.5rem;font-size:0.85rem}
@@ -396,7 +396,7 @@ ${PLAN_MARKDOWN_CSS}
                           : 'transparent',
                         color: buildContext === key
                           ? '#fff'
-                          : 'var(--color-text-secondary)',
+                          : 'var(--color-text-muted)',
                         fontWeight: buildContext === key ? 600 : 400,
                         fontSize: isMobile ? '0.75rem' : '0.85rem',
                         transition: 'all 0.2s',
@@ -419,7 +419,7 @@ ${PLAN_MARKDOWN_CSS}
                   if (!planText) {
                     return (
                       <div style={{ padding: '0.75rem', background: 'var(--color-surface-2)', borderRadius: 8, display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)' }}>
+                        <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
                           This plan section wasn't generated completely.
                         </span>
                         <button
