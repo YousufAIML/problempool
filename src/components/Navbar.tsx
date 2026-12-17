@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { useTheme } from '../lib/theme'
 import { SHOW_BILLING_UI } from '../config/features'
+import { gsap, useGsap } from '../lib/animations'
 
 /* ── Admin emails — add yours here ───────────────────────── */
 const ADMIN_EMAILS = [
@@ -19,6 +20,16 @@ export default function Navbar() {
   const location = useLocation()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
+  const navRef = useGsap<HTMLElement>((scope) => {
+    gsap.from(scope, {
+      y: -18,
+      opacity: 0,
+      duration: 0.55,
+      ease: 'power3.out',
+      clearProps: 'transform,opacity',
+    })
+  }, [])
+
   const isAdmin = user?.email ? ADMIN_EMAILS.includes(user.email) : false
   const isLowCredits = credits < 20
   const isActive = (href: string) => location.pathname === href || location.pathname.startsWith(href + '/')
@@ -28,6 +39,7 @@ export default function Navbar() {
   return (
     <>
       <nav
+        ref={navRef}
         className="navbar-glass"
         style={{
           position: 'sticky', top: 0, zIndex: 100,
@@ -40,17 +52,24 @@ export default function Navbar() {
           <Link
             to="/"
             style={{
-              display: 'flex', alignItems: 'center', gap: '0.5rem',
+              display: 'flex', alignItems: 'center', gap: '0.55rem',
               textDecoration: 'none', color: 'var(--color-text)', flexShrink: 0,
             }}
           >
-            <img src="/logo-512.svg" alt="ProblemPool" style={{width: '32px', height: '32px', borderRadius: '8px'}} />
+            <img
+              src="/logo-512.svg"
+              alt="ProblemPool"
+              style={{
+                width: 32, height: 32, borderRadius: 9,
+                boxShadow: '0 0 0 1px rgba(34,211,238,0.18), 0 6px 18px rgba(34,211,238,0.16)',
+              }}
+            />
             <span style={{
               fontFamily: 'var(--font-display)',
               fontWeight: 800,
-              fontSize: '1.05rem',
+              fontSize: '1.08rem',
               letterSpacing: '-0.03em',
-              background: 'linear-gradient(135deg, var(--color-text) 40%, var(--color-primary))',
+              background: 'linear-gradient(120deg, var(--color-text) 38%, var(--color-primary) 78%, #6366F1)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
@@ -71,18 +90,7 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 to={link.href}
-                className={isActive(link.href) ? 'nav-link-active' : ''}
-                style={{
-                  padding: '0.4rem 0.875rem',
-                  borderRadius: 'var(--radius-md)',
-                  textDecoration: 'none',
-                  fontSize: 'var(--text-sm)',
-                  fontWeight: 500,
-                  color: isActive(link.href) ? 'var(--color-primary)' : 'var(--color-text-muted)',
-                  background: isActive(link.href) ? 'rgba(14,165,233,0.08)' : 'transparent',
-                  transition: 'all var(--transition-fast)',
-                  position: 'relative',
-                }}
+                className={`nav-link ${isActive(link.href) ? 'nav-link-active' : ''}`}
               >
                 {link.label}
               </Link>
@@ -92,19 +100,8 @@ export default function Navbar() {
             {isAdmin && (
               <Link
                 to="/admin"
-                className={isActive('/admin') ? 'nav-link-active' : ''}
-                style={{
-                  padding: '0.4rem 0.875rem',
-                  borderRadius: 'var(--radius-md)',
-                  textDecoration: 'none',
-                  fontSize: 'var(--text-sm)',
-                  fontWeight: 500,
-                  color: isActive('/admin') ? '#8b5cf6' : 'var(--color-text-muted)',
-                  background: isActive('/admin') ? 'rgba(139,92,246,0.1)' : 'transparent',
-                  transition: 'all var(--transition-fast)',
-                  display: 'flex', alignItems: 'center', gap: '0.35rem',
-                  position: 'relative',
-                }}
+                className={`nav-link ${isActive('/admin') ? 'nav-link-active' : ''}`}
+                style={isActive('/admin') ? { color: '#A5B4FC', background: 'rgba(99,102,241,0.12)' } : undefined}
               >
                 <Shield size={14} />
                 Admin
@@ -131,8 +128,8 @@ export default function Navbar() {
                   style={{
                     display: 'flex', alignItems: 'center', gap: '0.35rem',
                     padding: '0.3rem 0.75rem',
-                    background: isLowCredits ? 'rgba(220,38,38,0.1)' : 'rgba(14,165,233,0.1)',
-                    border: `1px solid ${isLowCredits ? 'rgba(220,38,38,0.25)' : 'rgba(14,165,233,0.2)'}`,
+                    background: isLowCredits ? 'rgba(248,113,113,0.1)' : 'rgba(34,211,238,0.10)',
+                    border: `1px solid ${isLowCredits ? 'rgba(248,113,113,0.28)' : 'rgba(34,211,238,0.24)'}`,
                     borderRadius: 'var(--radius-full)',
                     fontSize: 'var(--text-xs)',
                     fontWeight: 700,
@@ -151,8 +148,14 @@ export default function Navbar() {
             <button
               onClick={toggleTheme}
               className="btn btn-ghost"
-              style={{ padding: '0.4rem', borderRadius: 'var(--radius-md)' }}
+              style={{
+                padding: '0.45rem',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface-2)',
+              }}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              title={`Switch to ${theme === 'dark' ? 'Paper Blue (light)' : 'Electric Ink (dark)'} mode`}
             >
               {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
             </button>
@@ -164,15 +167,10 @@ export default function Navbar() {
                   <Link
                     to="/profile"
                     className="btn btn-ghost btn-sm"
-                    style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+                    style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
                   >
                     {/* Avatar circle with initials */}
-                    <div style={{
-                      width: 24, height: 24, borderRadius: '50%',
-                      background: 'linear-gradient(135deg, #0ea5e9, #8b5cf6)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: '0.6rem', fontWeight: 700, color: '#fff', flexShrink: 0,
-                    }}>
+                    <div className="avatar-gradient" style={{ width: 24, height: 24, fontSize: '0.6rem' }}>
                       {displayName.charAt(0).toUpperCase()}
                     </div>
                     <span style={{ maxWidth: 100, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -214,12 +212,7 @@ export default function Navbar() {
           className={`mobile-nav-item ${isActive('/profile') ? 'active' : ''}`}
         >
           {user ? (
-            <div style={{
-              width: 24, height: 24, borderRadius: '50%',
-              background: 'linear-gradient(135deg, #0ea5e9, #8b5cf6)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: '0.65rem', fontWeight: 700, color: '#fff',
-            }}>
+            <div className="avatar-gradient" style={{ width: 24, height: 24, fontSize: '0.65rem' }}>
               {displayName ? displayName.charAt(0).toUpperCase() : <User size={13} />}
             </div>
           ) : (
@@ -233,7 +226,7 @@ export default function Navbar() {
           <Link
             to="/admin"
             className={`mobile-nav-item ${isActive('/admin') ? 'active' : ''}`}
-            style={{ color: isActive('/admin') ? '#8b5cf6' : undefined }}
+            style={{ color: isActive('/admin') ? '#8B5CF6' : undefined }}
           >
             <Shield size={22} />
             Admin

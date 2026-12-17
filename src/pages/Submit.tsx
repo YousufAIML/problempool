@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Zap, CheckCircle, AlertTriangle, Send } from 'lucide-react'
 import { supabase, callEdgeFunction } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
 import type { Domain, Difficulty, Feasibility } from '../types'
+import { gsap, useGsap } from '../lib/animations'
 
 interface ValidateResult {
   cleaned_title?: string
@@ -26,10 +27,23 @@ export default function Submit() {
   const [saving, setSaving] = useState(false)
   const [validated, setValidated] = useState<ValidateResult | null>(null)
   const [step, setStep] = useState<'form' | 'preview' | 'done'>('form')
+  const pageRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     supabase.from('domains').select('*').order('name').then(({ data }) => { if (data) setDomains(data) })
   }, [])
+
+  useGsap((scope) => {
+    const card = scope.querySelector<HTMLElement>('[data-submit-card]')
+    if (!card) return
+    gsap.from(card, {
+      opacity: 0,
+      y: 18,
+      duration: 0.45,
+      ease: 'power3.out',
+      clearProps: 'opacity,transform',
+    })
+  }, [step], pageRef)
 
   const set = (key: string, value: string) => setForm(f => ({ ...f, [key]: value }))
 
@@ -97,8 +111,15 @@ export default function Submit() {
 
   if (step === 'done') return (
     <div style={{ minHeight: 'calc(100dvh - 64px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
-      <div className="page-enter card" style={{ padding: '2.5rem', textAlign: 'center', maxWidth: 480, width: '100%' }}>
-        <CheckCircle size={48} style={{ color: 'var(--color-success)', margin: '0 auto 1rem' }} />
+      <div className="page-enter card" style={{ padding: '2.5rem', textAlign: 'center', maxWidth: 480, width: '100%', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: 'var(--gradient-electric)' }} />
+        <div style={{
+          width: 74, height: 74, borderRadius: '50%', margin: '0 auto 1rem',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.28)',
+        }}>
+          <CheckCircle size={40} style={{ color: 'var(--color-success)' }} />
+        </div>
         <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 800, marginBottom: '0.5rem' }}>Problem Submitted!</h2>
         <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)', marginBottom: '1.5rem', lineHeight: 1.6 }}>
           Your problem is pending admin review. You'll earn <strong>+5 credits</strong> once approved.
@@ -112,10 +133,13 @@ export default function Submit() {
   )
 
   return (
-    <div className="page-enter" style={{ padding: 'clamp(1.5rem, 4vw, 3rem) 0' }}>
+    <div ref={pageRef} className="page-enter" style={{ padding: 'clamp(1.75rem, 4vw, 3rem) 0' }}>
       <div className="container-narrow">
         <div style={{ marginBottom: '1.75rem' }}>
-          <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: '0.25rem' }}>Submit a Problem</h1>
+          <span className="eyebrow" style={{ marginBottom: '0.6rem' }}>Contribute</span>
+          <h1 style={{ fontSize: 'clamp(1.8rem, 4vw, 2.25rem)', fontWeight: 800, letterSpacing: '-0.03em', marginBottom: '0.3rem' }}>
+            Submit a <span className="text-gradient">Problem</span>
+          </h1>
           <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>AI validates quality, detects duplicates, and rewrites vague descriptions.</p>
         </div>
 
@@ -124,18 +148,27 @@ export default function Submit() {
           {[{ label: 'Write Problem', key: 'form' }, { label: 'AI Preview', key: 'preview' }].map((s, i) => (
             <div key={s.key} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               {i > 0 && <div style={{ width: 32, height: 1, background: 'var(--color-border)' }} />}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-                <div style={{ width: 22, height: 22, borderRadius: '50%', background: step === s.key ? 'var(--color-primary)' : 'var(--color-surface-2)', color: step === s.key ? '#fff' : 'var(--color-text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 700, transition: 'all var(--transition-base)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <div style={{
+                  width: 24, height: 24, borderRadius: '50%',
+                  background: step === s.key ? 'var(--gradient-electric)' : 'var(--color-surface-2)',
+                  color: step === s.key ? '#fff' : 'var(--color-text-muted)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '0.7rem', fontWeight: 700,
+                  transition: 'all var(--transition-base)',
+                  boxShadow: step === s.key ? '0 0 16px rgba(34,211,238,0.3)' : 'none',
+                  border: step === s.key ? '1px solid rgba(34,211,238,0.35)' : '1px solid var(--color-border)',
+                }}>
                   {i + 1}
                 </div>
-                <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, color: step === s.key ? 'var(--color-text)' : 'var(--color-text-muted)' }}>{s.label}</span>
+                <span style={{ fontSize: 'var(--text-xs)', fontWeight: step === s.key ? 600 : 500, color: step === s.key ? 'var(--color-text)' : 'var(--color-text-muted)' }}>{s.label}</span>
               </div>
             </div>
           ))}
         </div>
 
         {step === 'form' && (
-          <form onSubmit={handleValidate} className="card" style={{ padding: 'clamp(1.25rem, 3vw, 2rem)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <form onSubmit={handleValidate} data-submit-card className="card" style={{ padding: 'clamp(1.25rem, 3vw, 2rem)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             <div>
               <label className="label" htmlFor="title">Problem Title *</label>
               <input id="title" className="input" required maxLength={120} placeholder="A clear, specific title" value={form.title} onChange={e => set('title', e.target.value)} />
@@ -177,9 +210,9 @@ export default function Submit() {
         )}
 
         {step === 'preview' && validated && (
-          <div className="page-enter card" style={{ padding: 'clamp(1.25rem, 3vw, 2rem)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <div data-submit-card className="card" style={{ padding: 'clamp(1.25rem, 3vw, 2rem)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             {validated.rejection_reason ? (
-              <div style={{ display: 'flex', gap: '0.75rem', padding: '1.25rem', background: 'var(--color-error-subtle)', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(220,38,38,0.2)' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', padding: '1.25rem', background: 'var(--color-error-subtle)', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(248,113,113,0.28)' }}>
                 <AlertTriangle size={20} style={{ color: 'var(--color-error)', flexShrink: 0 }} />
                 <div>
                   <h3 style={{ fontWeight: 700, marginBottom: '0.375rem', color: 'var(--color-error)' }}>Problem Rejected</h3>

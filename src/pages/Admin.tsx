@@ -79,7 +79,7 @@ export default function Admin() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
               <Shield size={18} style={{ color: 'var(--color-primary)' }} />
-              <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 800, letterSpacing: '-0.02em' }}>Admin Panel</h1>
+              <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 800, letterSpacing: '-0.03em' }}>Admin <span className="text-gradient">Panel</span></h1>
             </div>
             <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
               {loading ? 'Loading…' : `${problems.length} pending review`}

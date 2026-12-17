@@ -14,6 +14,7 @@ export default function DomainCard({ domain, imageId, className = '' }: DomainCa
     return (
       <Link
         to={`/problems?domain=${domain.slug}`}
+        data-domain-card
         className={`domain-card-img-wrap ${className}`}
         style={{
           display: 'block',
@@ -24,15 +25,6 @@ export default function DomainCard({ domain, imageId, className = '' }: DomainCa
           textDecoration: 'none',
           border: '1px solid var(--color-border)',
           boxShadow: 'var(--shadow-sm)',
-          transition: 'box-shadow var(--transition-base), transform var(--transition-base)',
-        }}
-        onMouseEnter={e => {
-          (e.currentTarget as HTMLElement).style.boxShadow = 'var(--shadow-md)'
-          ;(e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'
-        }}
-        onMouseLeave={e => {
-          (e.currentTarget as HTMLElement).style.boxShadow = 'var(--shadow-sm)'
-          ;(e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
         }}
       >
         <img
@@ -49,29 +41,31 @@ export default function DomainCard({ domain, imageId, className = '' }: DomainCa
           padding: '1rem',
           display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '0.4rem' }}>
             <div>
-              <div style={{ fontSize: '1.375rem', lineHeight: 1, marginBottom: '0.3rem' }}>
+              <div style={{ fontSize: '1.375rem', lineHeight: 1, marginBottom: '0.35rem' }}>
                 {domain.icon}
               </div>
               <h3 style={{
                 color: '#fff', fontFamily: 'var(--font-display)',
-                fontWeight: 700, fontSize: '0.9rem',
-                textShadow: '0 1px 3px rgba(0,0,0,0.5)',
+                fontWeight: 700, fontSize: '0.92rem',
+                textShadow: '0 1px 4px rgba(0,0,0,0.55)',
               }}>
                 {domain.name}
               </h3>
             </div>
             {domain.problem_count !== undefined && (
               <span style={{
-                background: 'rgba(255,255,255,0.15)',
+                background: 'rgba(6,10,19,0.55)',
                 backdropFilter: 'blur(8px)',
-                border: '1px solid rgba(255,255,255,0.2)',
-                color: '#fff',
+                WebkitBackdropFilter: 'blur(8px)',
+                border: '1px solid rgba(255,255,255,0.16)',
+                color: '#E8EEF9',
                 fontSize: '0.65rem', fontWeight: 700,
-                padding: '0.2rem 0.5rem',
+                padding: '0.22rem 0.55rem',
                 borderRadius: '9999px',
                 letterSpacing: '0.02em',
+                whiteSpace: 'nowrap',
               }}>
                 {domain.problem_count} problems
               </span>
@@ -86,6 +80,7 @@ export default function DomainCard({ domain, imageId, className = '' }: DomainCa
   return (
     <Link
       to={`/problems?domain=${domain.slug}`}
+      data-domain-card
       className={`card card-interactive ${className}`}
       style={{
         padding: '1.25rem',

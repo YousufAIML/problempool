@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Heart, Zap, ArrowLeft, User, Star, Lock, Cpu, Download } from 'lucide-react'
 import { supabase, callEdgeFunction } from '../lib/supabase'
@@ -11,6 +12,7 @@ import { CREDIT_COSTS } from '../types'
 import { FREE_ACCESS_MODE } from '../config/features'
 import { markdownToHtml, PLAN_MARKDOWN_CSS, escapeHtml } from '../lib/markdown'
 import { setSeo } from '../lib/seo'
+import { gsap, useGsap } from '../lib/animations'
 
 interface PublicProblem {
   id: string
@@ -36,7 +38,9 @@ export default function ProblemDetail() {
 
   const [problem, setProblem] = useState<PublicProblem | null>(null)
   const [related, setRelated] = useState<Problem[]>([])
+  const [relatedLoaded, setRelatedLoaded] = useState(false)
   const [loading, setLoading] = useState(true)
+  const rootRef = useRef<HTMLDivElement>(null)
   const [relatable, setRelatable] = useState(false)
   const [relatableCount, setRelatableCount] = useState(0)
   const [relatableLoading, setRelatableLoading] = useState(false)
@@ -70,6 +74,7 @@ export default function ProblemDetail() {
       setRelatableCount(0)
       setProblem(null)
       setRelated([])
+      setRelatedLoaded(false)
 
       // Fetch full problem content directly (readable by everyone, including logged-out visitors)
       const { data: p } = await supabase
@@ -132,7 +137,10 @@ if (p.submitted_by) {
         .eq('is_approved', true)
         .neq('id', id)
         .limit(3)
-        .then(({ data: rel }) => { if (rel) setRelated(rel as unknown as Problem[]) })
+        .then(({ data: rel }) => {
+          if (rel) setRelated(rel as unknown as Problem[])
+          setRelatedLoaded(true)
+        })
 
       setLoading(false)
     }
@@ -149,6 +157,40 @@ if (p.submitted_by) {
       path: `/problems/${problem.id}`,
     })
   }, [problem])
+
+  /* ── GSAP: content, AI plan & related card reveals ── */
+  useGsap((scope) => {
+    const card = scope.querySelector<HTMLElement>('[data-detail-card]')
+    if (!card) return
+    gsap.from(card, {
+      opacity: 0,
+      y: 22,
+      duration: 0.55,
+      ease: 'power3.out',
+      clearProps: 'opacity,transform',
+    })
+  }, [problem?.id], rootRef)
+
+  useGsap((scope) => {
+    const cards = scope.querySelectorAll<HTMLElement>('[data-problem-card]')
+    if (!cards.length) return
+    gsap.from(cards, {
+      opacity: 0,
+      y: 18,
+      duration: 0.45,
+      ease: 'power2.out',
+      stagger: 0.06,
+      clearProps: 'opacity,transform',
+    })
+  }, [related.length], rootRef)
+
+  useGsap((scope) => {
+    const plan = scope.querySelector<HTMLElement>('[data-ai-plan]')
+    if (!plan) return
+    gsap.fromTo(plan,
+      { opacity: 0, y: 18, scale: 0.995 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: 'power3.out', clearProps: 'opacity,transform' })
+  }, [aiBuildVisible], rootRef)
 
   const handleRelatable = async () => {
     if (!user || !problem) { toast('info', 'Sign in to mark problems as relatable'); return }
@@ -259,15 +301,29 @@ if (p.submitted_by) {
   const notLoggedIn = !FREE_ACCESS_MODE && !user
   const contentVisible = FREE_ACCESS_MODE || isUnlocked
 
+  const sectionLabelStyle: CSSProperties = {
+    display: 'flex', alignItems: 'center', gap: '0.45rem',
+    fontSize: '0.7rem', fontWeight: 700, marginBottom: '0.6rem',
+    color: 'var(--color-primary)', letterSpacing: '0.14em', textTransform: 'uppercase',
+  }
+  const sectionDot = (
+    <span style={{
+      width: 6, height: 6, borderRadius: '50%',
+      background: 'var(--color-primary)', display: 'inline-block',
+      boxShadow: '0 0 10px rgba(34,211,238,0.6)', flexShrink: 0,
+    }} />
+  )
+
   return (
-    <div className="page-enter" style={{ padding: 'clamp(1rem, 4vw, 3rem) 0' }}>
+    <div ref={rootRef} className="page-enter" style={{ padding: 'clamp(1.25rem, 4vw, 3rem) 0' }}>
       <div className="container" style={{ maxWidth: isMobile ? '100%' : 860, padding: isMobile ? '0 16px' : undefined }}>
         <Link to="/problems" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: 'var(--color-text-muted)', textDecoration: 'none', fontSize: 'var(--text-sm)', marginBottom: '1.5rem' }}>
           <ArrowLeft size={15} /> Back to Problems
         </Link>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1.5rem' }}>
-          <div className="card" style={{ padding: 'clamp(1.25rem, 3vw, 2rem)' }}>
+          <div className="card" data-detail-card style={{ padding: 'clamp(1.25rem, 3vw, 2rem)', overflow: 'hidden' }}>
+            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: 'var(--gradient-electric)' }} />
             <div style={{ marginBottom: '1.25rem' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.375rem', marginBottom: '0.875rem' }}>
                 {problem.domain && <span className="badge badge-primary">{problem.domain.icon} {problem.domain.name}</span>}
@@ -275,8 +331,8 @@ if (p.submitted_by) {
                 <span className="badge badge-neutral"><Star size={10} /> {problem.ai_score}/100</span>
                 <span className="badge badge-neutral">Feasibility: {problem.feasibility}</span>
               </div>
-              <h1 style={{ fontSize: isMobile ? '1.5rem' : 'var(--text-xl)', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: '0.5rem' }}>{problem.title}</h1>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+              <h1 style={{ fontSize: isMobile ? '1.5rem' : 'var(--text-xl)', fontWeight: 800, letterSpacing: '-0.025em', marginBottom: '0.5rem', lineHeight: 1.2 }}>{problem.title}</h1>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', flexWrap: 'wrap' }}>
                 <User size={13} />
                 <span>Submitted by {problem.submitter?.full_name ?? 'Anonymous'}</span>
                 <span>·</span>
@@ -287,9 +343,9 @@ if (p.submitted_by) {
             <div className="divider" />
 
             <div style={{ marginBottom: '1.25rem' }}>
-              <h2 style={{ fontSize: 'var(--text-sm)', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--color-text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Who Faces This</h2>
+              <h2 style={sectionLabelStyle}>{sectionDot} Who Faces This</h2>
               {contentVisible ? (
-                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)', lineHeight: 1.7 }}>
+                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)', lineHeight: 1.75 }}>
                   {problem.who_faces_it}
                 </p>
               ) : (
@@ -301,9 +357,9 @@ if (p.submitted_by) {
             </div>
 
             <div style={{ marginBottom: '1.5rem' }}>
-              <h2 style={{ fontSize: 'var(--text-sm)', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--color-text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Problem Description</h2>
+              <h2 style={sectionLabelStyle}>{sectionDot} Problem Description</h2>
               {contentVisible ? (
-                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)', lineHeight: 1.75 }}>
+                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)', lineHeight: 1.8 }}>
                   {problem.description}
                 </p>
               ) : (
@@ -315,7 +371,7 @@ if (p.submitted_by) {
             </div>
 
             {!FREE_ACCESS_MODE && (locked || notLoggedIn) && (
-              <div style={{ padding: '1.25rem', background: 'rgba(14,165,233,0.06)', border: '1px solid rgba(14,165,233,0.15)', borderRadius: 'var(--radius-lg)', marginBottom: '1.5rem', textAlign: 'center' }}>
+              <div style={{ padding: '1.25rem', background: 'rgba(34,211,238,0.06)', border: '1px solid rgba(34,211,238,0.2)', borderRadius: 'var(--radius-lg)', marginBottom: '1.5rem', textAlign: 'center' }}>
                 <Lock size={24} style={{ color: 'var(--color-primary)', margin: '0 auto 0.5rem' }} />
                 <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)', marginBottom: '0.875rem' }}>
                   {notLoggedIn ? 'Sign in and unlock to see the full problem details.' : 'Unlock to see full description, who faces it, and get the AI build plan.'}
@@ -339,7 +395,7 @@ if (p.submitted_by) {
               </button>
 
               {user && contentVisible && (
-                <button onClick={() => handleAIBuild()} disabled={aiBuildLoading} className="btn btn-secondary">
+                <button onClick={() => handleAIBuild()} disabled={aiBuildLoading} className="btn btn-primary">
                   {aiBuildLoading ? <span className="spinner" style={{ width: 14, height: 14 }} /> : <Cpu size={14} />}
                   {FREE_ACCESS_MODE
                     ? 'Generate AI Build Plan'
@@ -350,8 +406,9 @@ if (p.submitted_by) {
           </div>
 
           {aiBuildVisible && aiBuildContent && (
-            <div className="card page-enter" style={{ padding: 'clamp(1.25rem, 3vw, 2rem)', borderTop: '3px solid var(--color-primary)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
+            <div className="card" data-ai-plan style={{ padding: 'clamp(1.25rem, 3vw, 2rem)', overflow: 'hidden' }}>
+              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: 'var(--gradient-electric)' }} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
                 <Cpu size={18} style={{ color: 'var(--color-primary)' }} />
                 <h2 style={{ fontSize: 'var(--text-base)', fontWeight: 700 }}>AI Build Plan</h2>
                 <span className="badge badge-primary" style={{ marginLeft: 'auto' }}>Powered by Groq AI</span>
@@ -404,7 +461,7 @@ ${PLAN_MARKDOWN_CSS}
                         border: 'none',
                         cursor: 'pointer',
                         background: buildContext === key
-                          ? 'linear-gradient(135deg, #6366f1, #38bdf8)'
+                          ? 'var(--gradient-electric)'
                           : 'transparent',
                         color: buildContext === key
                           ? '#fff'
@@ -458,13 +515,14 @@ ${PLAN_MARKDOWN_CSS}
 
           {related.length > 0 && (
             <div>
+              <span className="eyebrow" style={{ marginBottom: '0.85rem' }}>Keep Exploring</span>
               <h2 style={{ fontSize: 'var(--text-base)', fontWeight: 700, marginBottom: '1rem' }}>Related Problems</h2>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))', gap: '0.875rem' }}>
                 {related.map(r => <ProblemCard key={r.id} problem={r} />)}
               </div>
             </div>
           )}
-          {related.length === 0 && !loading && (
+          {related.length === 0 && !relatedLoaded && !loading && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))', gap: '0.875rem' }}>
               {Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)}
             </div>

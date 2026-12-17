@@ -34,7 +34,7 @@ export default function TermsOfService() {
   return (
     <div style={{
       minHeight: 'calc(100dvh - 64px)',
-      background: 'var(--color-bg)',
+      background: 'transparent',
       padding: '3rem 1rem 5rem',
     }}>
       <div style={{ maxWidth: '768px', margin: '0 auto' }}>

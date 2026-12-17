@@ -4,18 +4,22 @@ import { Mail, Lock, Eye, EyeOff } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
+import { gsap, useGsap } from '../lib/animations'
+import { SHOW_BILLING_UI } from '../config/features'
 
-/* ── Premium ProblemPool Logo (same as Navbar) ─────────── */
+/* ── ProblemPool Logo ──────────────────────────────────── */
 function PPLogo({ size = 40 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-label="ProblemPool logo">
-      <rect width="32" height="32" rx="9" fill="rgba(255,255,255,0.2)"/>
-      <circle cx="16" cy="15" r="8" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" fill="none"/>
-      <circle cx="16" cy="15" r="5" stroke="rgba(255,255,255,0.65)" strokeWidth="1.5" fill="none"/>
-      <circle cx="16" cy="15" r="2.5" fill="white"/>
-      <path d="M16 19.5 L16 23" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-      <path d="M13.5 23 L18.5 23" stroke="rgba(255,255,255,0.5)" strokeWidth="1.5" strokeLinecap="round"/>
-    </svg>
+    <img
+      src="/logo-512.svg"
+      width={size}
+      height={size}
+      alt="ProblemPool logo"
+      style={{
+        borderRadius: size * 0.26,
+        boxShadow: '0 10px 30px rgba(34,211,238,0.24), 0 0 0 1px rgba(34,211,238,0.20)',
+      }}
+    />
   )
 }
 
@@ -45,6 +49,16 @@ export default function Auth() {
   useEffect(() => {
     if (user) navigate('/problems', { replace: true })
   }, [user, navigate])
+
+  const cardRef = useGsap<HTMLDivElement>((scope) => {
+    const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
+    tl.from(scope, { opacity: 0, y: 26, scale: 0.985, duration: 0.65 })
+      .from(
+        scope.querySelectorAll<HTMLElement>('[data-auth-feature]'),
+        { opacity: 0, x: -14, duration: 0.45, stagger: 0.07 },
+        '-=0.32',
+      )
+  }, [])
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -84,22 +98,25 @@ export default function Auth() {
       minHeight: 'calc(100dvh - var(--navbar-height))',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: '2rem 1rem',
-      background: 'var(--color-bg)',
+      background: 'transparent',
     }}>
-      <div className="page-enter" style={{
+      <div style={{
         width: '100%', maxWidth: 880,
         display: 'grid',
         gridTemplateColumns: 'minmax(0,1fr)',
       }}>
         {/* Split layout wrapper */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr',
-          borderRadius: 'var(--radius-xl)',
-          overflow: 'hidden',
-          boxShadow: 'var(--shadow-lg)',
-          border: '1px solid var(--color-border)',
-        }}
+        <div
+          ref={cardRef}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr',
+            borderRadius: 'var(--radius-xl)',
+            overflow: 'hidden',
+            boxShadow: 'var(--shadow-lg)',
+            border: '1px solid var(--color-border)',
+            background: 'var(--color-surface)',
+          }}
           className="auth-card-grid"
         >
           {/* ── Left: Brand panel (desktop only) ──────── */}
@@ -113,8 +130,10 @@ export default function Auth() {
             <div className="auth-floating-shape" style={{ width: 50, height: 50, top: '55%', left: '10%', animationDelay: '4s' }} />
 
             {/* Content */}
-            <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', color: '#fff' }}>
-              <PPLogo size={56} />
+            <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', color: '#E8EEF9' }}>
+              <div style={{ display: 'flex', justifyContent: 'center' }}>
+                <PPLogo size={56} />
+              </div>
               <h2 style={{
                 fontFamily: 'var(--font-display)',
                 fontSize: '1.75rem',
@@ -125,7 +144,7 @@ export default function Auth() {
               }}>
                 ProblemPool
               </h2>
-              <p style={{ opacity: 0.85, fontSize: '0.95rem', lineHeight: 1.6, maxWidth: '26ch', margin: '0 auto' }}>
+              <p style={{ opacity: 0.82, fontSize: '0.95rem', lineHeight: 1.6, maxWidth: '28ch', margin: '0 auto' }}>
                 Real-world problems, AI build plans, and everything you need to build something that matters.
               </p>
 
@@ -133,14 +152,17 @@ export default function Auth() {
               <div style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', textAlign: 'left' }}>
                 {[
                   '🎯 AI-validated problem statements',
-                  '⚡ 100 free credits on signup',
+                  SHOW_BILLING_UI ? '⚡ 100 free credits on signup' : '✨ Free access to every problem',
                   '🚀 Get AI build plans instantly',
                   '🌍 Built for builders everywhere',
                 ].map((feat) => (
-                  <div key={feat} style={{
+                  <div key={feat} data-auth-feature style={{
                     display: 'flex', alignItems: 'center', gap: '0.75rem',
-                    background: 'rgba(255,255,255,0.1)',
-                    padding: '0.6rem 1rem',
+                    background: 'rgba(255,255,255,0.06)',
+                    border: '1px solid rgba(255,255,255,0.10)',
+                    backdropFilter: 'blur(8px)',
+                    WebkitBackdropFilter: 'blur(8px)',
+                    padding: '0.65rem 1rem',
                     borderRadius: 'var(--radius-md)',
                     fontSize: '0.875rem',
                     fontWeight: 500,
@@ -161,31 +183,25 @@ export default function Auth() {
             justifyContent: 'center',
           }}>
             {/* Mobile logo */}
-            <div className="mobile-only" style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-              <svg width="40" height="40" viewBox="0 0 32 32" fill="none" style={{ margin: '0 auto 0.5rem' }}>
-                <rect width="32" height="32" rx="9" fill="#0ea5e9"/>
-                <circle cx="16" cy="15" r="8" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" fill="none"/>
-                <circle cx="16" cy="15" r="5" stroke="rgba(255,255,255,0.65)" strokeWidth="1.5" fill="none"/>
-                <circle cx="16" cy="15" r="2.5" fill="white"/>
-                <path d="M16 19.5 L16 23" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-                <path d="M13.5 23 L18.5 23" stroke="rgba(255,255,255,0.5)" strokeWidth="1.5" strokeLinecap="round"/>
-              </svg>
+            <div className="mobile-only" style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.25rem' }}>
+              <PPLogo size={44} />
             </div>
 
             <div style={{ marginBottom: '1.75rem' }}>
+              <span className="eyebrow" style={{ marginBottom: '0.55rem' }}>Welcome to ProblemPool</span>
               <h1 style={{
                 fontFamily: 'var(--font-display)',
                 fontSize: '1.5rem',
                 fontWeight: 800,
-                letterSpacing: '-0.02em',
-                marginBottom: '0.3rem',
+                letterSpacing: '-0.025em',
+                marginBottom: '0.35rem',
               }}>
                 {mode === 'signin' ? 'Welcome back' : 'Create your account'}
               </h1>
               <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
                 {mode === 'signup'
-                  ? 'Get 100 free credits on signup — no card needed'
-                  : 'Sign in to access your problems and credits'}
+                  ? (SHOW_BILLING_UI ? 'Get 100 free credits on signup — no card needed' : 'Create a free account — no card needed')
+                  : (SHOW_BILLING_UI ? 'Sign in to access your problems and credits' : 'Sign in to save problems and track your submissions')}
               </p>
             </div>
 
@@ -254,7 +270,7 @@ export default function Auth() {
                 type="submit"
                 disabled={loading}
                 className="btn btn-primary"
-                style={{ width: '100%', justifyContent: 'center', padding: '0.75rem', marginTop: '0.25rem' }}
+                style={{ width: '100%', justifyContent: 'center', padding: '0.78rem', marginTop: '0.25rem' }}
               >
                 {loading ? <span className="spinner" /> : null}
                 {mode === 'signin' ? 'Sign In' : 'Create Account'}
@@ -275,7 +291,7 @@ export default function Auth() {
       </div>
 
       <style>{`
-        @media (min-width: 640px) {
+        @media (min-width: 768px) {
           .auth-card-grid {
             grid-template-columns: 1fr 1fr !important;
           }

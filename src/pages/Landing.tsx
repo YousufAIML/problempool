@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, CheckCircle, Zap, Search, Globe, TrendingUp } from 'lucide-react'
+import { ArrowRight, CheckCircle, Zap, Search, Globe, Target, Sparkles, FileText } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import DomainCard from '../components/DomainCard'
 import type { Domain, Problem } from '../types'
 import { CREDIT_PACKS } from '../types'
 import { SHOW_BILLING_UI } from '../config/features'
+import { gsap, useGsap } from '../lib/animations'
 
 /* ── Domain image mapping ──────────────────────────────── */
 const DOMAIN_IMAGES: Record<string, string> = {
@@ -26,13 +27,35 @@ const PACK_ICONS: Record<string, string> = {
   pro:      '💎',
 }
 
-/* ── Social proof avatars ──────────────────────────────── */
-const PROOF_NAMES = ['Alex', 'Maya', 'Daniel', 'Sofia', 'Liam']
+const PORTFOLIO_CARDS = [
+  {
+    icon: <Target size={21} />,
+    title: 'Pick a Real Problem',
+    desc: '146 problems from AgriTech to FinTech, written from real user pain — not made up by professors.',
+  },
+  {
+    icon: <Sparkles size={21} />,
+    title: 'Get Your AI Build Plan',
+    desc: 'Tech stack, timeline, feature list, MVP scope. Everything you need to start building today.',
+  },
+  {
+    icon: <FileText size={21} />,
+    title: 'Add It to Your Resume',
+    desc: 'Stand out from the thousands of students who built the same Amazon clone.',
+  },
+]
+
+const STATS = [
+  { value: 146, label: 'Problems' },
+  { value: 9,   label: 'Domains' },
+  { value: 270, label: 'Career Track Tags' },
+]
 
 export default function Landing() {
   const [domains, setDomains] = useState<Domain[]>([])
   const [ticker, setTicker] = useState<Problem[]>([])
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768)
+  const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const handler = () => setIsMobile(window.innerWidth < 768)
@@ -63,6 +86,82 @@ export default function Landing() {
       .then(({ data }) => { if (data) setTicker(data as unknown as Problem[]) })
   }, [])
 
+  /* ── GSAP: hero timeline, ambient orbs, count-up & scroll reveals ── */
+  useGsap((scope) => {
+    // Slow floating ambient orbs
+    scope.querySelectorAll<HTMLElement>('[data-orb]').forEach((orb, i) => {
+      gsap.to(orb, {
+        x: i % 2 === 0 ? 28 : -32,
+        y: i % 2 === 0 ? -18 : 22,
+        scale: 1.08,
+        duration: 9 + i * 2.5,
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+      })
+    })
+
+    // Hero entrance timeline
+    const tl = gsap.timeline({ defaults: { ease: 'power3.out' }, delay: 0.08 })
+    tl.fromTo('[data-hero-badge]', { opacity: 0, y: 16, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.5 })
+      .fromTo('[data-hero-line]', { opacity: 0, y: 38 }, { opacity: 1, y: 0, duration: 0.8, stagger: 0.12 }, '-=0.22')
+      .fromTo('[data-hero-sub]', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.6 }, '-=0.45')
+      .fromTo('[data-hero-cta]', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.55, stagger: 0.08 }, '-=0.4')
+      .fromTo('[data-hero-stats]', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.6 }, '-=0.38')
+
+    // Stat count-up
+    scope.querySelectorAll<HTMLElement>('[data-count-to]').forEach(el => {
+      const target = Number(el.dataset.countTo || '0')
+      const counter = { val: 0 }
+      gsap.to(counter, {
+        val: target,
+        duration: 1.3,
+        delay: 0.55,
+        ease: 'power2.out',
+        onUpdate: () => { el.textContent = String(Math.round(counter.val)) },
+        onComplete: () => { el.textContent = String(target) },
+      })
+    })
+
+    // Scroll-triggered reveals for static sections
+    scope.querySelectorAll<HTMLElement>('[data-reveal]').forEach(el => {
+      gsap.from(el, {
+        opacity: 0,
+        y: 26,
+        duration: 0.7,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 86%', once: true },
+      })
+    })
+    scope.querySelectorAll<HTMLElement>('[data-reveal-group]').forEach(group => {
+      const items = group.querySelectorAll<HTMLElement>('[data-reveal-item]')
+      if (!items.length) return
+      gsap.from(items, {
+        opacity: 0,
+        y: 30,
+        duration: 0.65,
+        ease: 'power3.out',
+        stagger: 0.09,
+        scrollTrigger: { trigger: group, start: 'top 84%', once: true },
+      })
+    })
+  }, [], rootRef)
+
+  /* ── GSAP: domain cards appear after Supabase resolves ── */
+  useGsap((scope) => {
+    const cards = scope.querySelectorAll<HTMLElement>('[data-domain-card]')
+    if (!cards.length) return
+    gsap.from(cards, {
+      opacity: 0,
+      y: 28,
+      scale: 0.97,
+      duration: 0.6,
+      ease: 'power3.out',
+      stagger: 0.055,
+      scrollTrigger: { trigger: cards[0], start: 'top 88%', once: true },
+    })
+  }, [domains.length], rootRef)
+
   const steps = [
     {
       icon: <Search size={22} />,
@@ -82,16 +181,11 @@ export default function Landing() {
   ]
 
   return (
-    <div className="page-enter">
+    <div ref={rootRef} className="page-enter">
 
       {/* ── Ticker ──────────────────────────────────────── */}
       {ticker.length > 0 && (
-        <div style={{
-          background: 'rgba(14,165,233,0.05)',
-          borderBottom: '1px solid rgba(14,165,233,0.1)',
-          padding: '0.55rem 0',
-          overflow: 'hidden',
-        }}>
+        <div className="ticker-wrap">
           <div className="ticker-inner">
             {/* First copy — visible to screen readers */}
             {ticker.map((p, i) => (
@@ -134,54 +228,79 @@ export default function Landing() {
         {/* Dot grid + glow layers */}
         <div className="hero-dot-grid" style={{ position: 'absolute', inset: 0, zIndex: 0 }} />
         <div className="hero-glow" style={{ position: 'absolute', inset: 0, zIndex: 1 }} />
+        {/* Floating ambient orbs */}
+        <div
+          className="hero-orb"
+          data-orb
+          style={{
+            top: '-150px', right: '-70px', width: 430, height: 400,
+            background: 'radial-gradient(circle, rgba(99,102,241,0.55), rgba(99,102,241,0) 70%)',
+          }}
+        />
+        <div
+          className="hero-orb"
+          data-orb
+          style={{
+            bottom: '-170px', left: '-110px', width: 440, height: 400,
+            background: 'radial-gradient(circle, rgba(34,211,238,0.42), rgba(34,211,238,0) 70%)',
+          }}
+        />
+        <div
+          className="hero-orb"
+          data-orb
+          style={{
+            top: '28%', left: '44%', width: 340, height: 300,
+            background: 'radial-gradient(circle, rgba(59,130,246,0.28), rgba(59,130,246,0) 70%)',
+          }}
+        />
 
         <div style={{
           position: 'relative', zIndex: 2,
-          padding: isMobile ? '80px 16px 48px' : 'clamp(4.5rem, 10vw, 7rem) 0 clamp(3.5rem, 8vw, 5.5rem)',
+          padding: isMobile ? '72px 16px 48px' : 'clamp(4.5rem, 9vw, 7rem) 0 clamp(3.5rem, 7vw, 5rem)',
           textAlign: 'center',
         }}>
-          <div className="container-narrow">
+          <div style={{ maxWidth: 940, margin: '0 auto', padding: '0 clamp(0px, 2vw, 16px)' }}>
             {/* Badge */}
-            <div className="fade-up" style={{
+            <div data-hero-badge style={{
               display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-              padding: '0.35rem 1rem',
-              background: 'rgba(14,165,233,0.1)',
-              border: '1px solid rgba(14,165,233,0.25)',
+              padding: '0.42rem 1rem',
+              background: 'var(--gradient-electric-soft)',
+              border: '1px solid rgba(34,211,238,0.28)',
               borderRadius: '9999px',
               fontSize: 'var(--text-xs)',
-              fontWeight: 700,
+              fontWeight: 600,
               color: 'var(--color-primary)',
               marginBottom: '1.5rem',
               letterSpacing: '0.02em',
+              boxShadow: '0 8px 24px rgba(3,7,15,0.18)',
             }}>
-              <Zap size={11} fill="currentColor" />
+              <Zap size={12} fill="currentColor" />
               146 curated problems · 9 domains · Built for builders everywhere
             </div>
 
             {/* Heading */}
             <h1
-              className="fade-up fade-up-delay-1"
               style={{
                 fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(2rem, 6vw, 5rem)',
+                fontSize: isMobile ? 'clamp(2.1rem, 10.5vw, 3rem)' : 'clamp(2.5rem, 5.6vw, 4.75rem)',
                 fontWeight: 800,
-                letterSpacing: '-0.03em',
-                lineHeight: 1.08,
-                marginBottom: '1.25rem',
+                letterSpacing: '-0.035em',
+                lineHeight: 1.06,
+                marginBottom: '1.35rem',
                 color: 'var(--color-text)',
               }}
             >
-              Find Real Problems.<br />
-              <span style={{ background: 'linear-gradient(135deg, #6366f1, #38bdf8)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>Build Real Solutions.</span>
+              <span data-hero-line style={{ display: 'block' }}>Find Real Problems.</span>
+              <span data-hero-line className="text-gradient" style={{ display: 'block' }}>Build Real Solutions.</span>
             </h1>
 
             {/* Subheading */}
             <p
-              className="fade-up fade-up-delay-2"
+              data-hero-sub
               style={{
-                fontSize: 'clamp(1rem, 3vw, 1.25rem)',
+                fontSize: isMobile ? '1rem' : 'clamp(1rem, 1.5vw, 1.2rem)',
                 color: 'var(--color-text-muted)',
-                maxWidth: '52ch',
+                maxWidth: '54ch',
                 margin: '0 auto 2.25rem',
                 lineHeight: 1.65,
               }}
@@ -191,121 +310,159 @@ export default function Landing() {
 
             {/* CTAs */}
             <div
-              className="fade-up fade-up-delay-3"
               style={{
                 display: 'flex',
-                gap: isMobile ? '12px' : '0.75rem',
+                gap: isMobile ? '12px' : '0.85rem',
                 justifyContent: 'center',
                 flexDirection: isMobile ? 'column' : 'row',
                 alignItems: 'center',
-                padding: isMobile ? '0 16px' : 0,
+                padding: isMobile ? '0 8px' : 0,
               }}
             >
-              <Link to="/problems" className="btn btn-primary btn-lg" style={{ background: 'linear-gradient(135deg, #6366f1, #38bdf8)', width: isMobile ? '100%' : undefined, justifyContent: 'center' }}>
-                Browse Problems <ArrowRight size={18} />
+              <Link
+                to="/problems"
+                data-hero-cta
+                className="btn btn-primary btn-lg"
+                style={{ width: isMobile ? '100%' : undefined, justifyContent: 'center' }}
+              >
+                Browse Problems <ArrowRight size={18} className="btn-arrow" />
               </Link>
               {SHOW_BILLING_UI ? (
-                <Link to="/auth" className="btn btn-secondary btn-lg" style={{ width: isMobile ? '100%' : undefined, justifyContent: 'center' }}>
+                <Link
+                  to="/auth"
+                  data-hero-cta
+                  className="btn btn-secondary btn-lg"
+                  style={{ width: isMobile ? '100%' : undefined, justifyContent: 'center' }}
+                >
                   Get 100 Free Credits
                 </Link>
               ) : (
-                <Link to="/submit" className="btn btn-secondary btn-lg" style={{ width: isMobile ? '100%' : undefined, justifyContent: 'center' }}>
+                <Link
+                  to="/submit"
+                  data-hero-cta
+                  className="btn btn-secondary btn-lg"
+                  style={{ width: isMobile ? '100%' : undefined, justifyContent: 'center' }}
+                >
                   Submit a Problem
                 </Link>
               )}
             </div>
-            
+
             {/* ── Stat bar ─────────────────────── */}
-            <div style={{
-              display: 'flex',
-              gap: isMobile ? '16px' : '32px',
-              justifyContent: 'center',
-              alignItems: 'center',
-              padding: isMobile ? '12px 16px' : '16px 32px',
-              background: 'var(--color-bg-tertiary)',
-              border: '1px solid var(--color-border)',
-              borderRadius: '12px',
-              marginTop: '24px',
-              width: '100%',
-              boxSizing: 'border-box',
-            }}>
-              <div style={{textAlign:'center'}}>
-                <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:isMobile?'1rem':'1.25rem'}}>146</div>
-                <div style={{color:'var(--color-text-muted)',fontSize:'0.8rem'}}>Problems</div>
-              </div>
-              <div style={{width:'1px',height:'32px',background:'var(--color-border)'}}/>
-              <div style={{textAlign:'center'}}>
-                <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:isMobile?'1rem':'1.25rem'}}>9</div>
-                <div style={{color:'var(--color-text-muted)',fontSize:'0.8rem'}}>Domains</div>
-              </div>
-              <div style={{width:'1px',height:'32px',background:'var(--color-border)'}}/>
-              <div style={{textAlign:'center'}}>
-                <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:isMobile?'1rem':'1.25rem'}}>270</div>
-                <div style={{color:'var(--color-text-muted)',fontSize:'0.8rem'}}>Career Track Tags</div>
-              </div>
+            <div
+              data-hero-stats
+              style={{
+                display: 'flex',
+                gap: isMobile ? '12px' : '32px',
+                justifyContent: 'center',
+                alignItems: 'center',
+                padding: isMobile ? '14px 12px' : '18px 32px',
+                background: 'var(--color-card)',
+                border: '1px solid var(--color-border)',
+                borderRadius: '16px',
+                marginTop: '2.25rem',
+                width: '100%',
+                maxWidth: 620,
+                marginInline: 'auto',
+                boxSizing: 'border-box',
+                boxShadow: 'var(--shadow-sm)',
+              }}
+            >
+              {STATS.map((stat, i) => (
+                <StatItem key={stat.label} stat={stat} isMobile={isMobile} showDivider={i > 0} />
+              ))}
             </div>
           </div>
         </div>
       </section>
 
       {/* ── Portfolio Hook ──────────────────────────────── */}
-      <section style={{padding: isMobile ? '40px 16px' : '80px 24px', textAlign:'center'}}>
-        <h2 style={{fontSize: isMobile ? '1.5rem' : '2rem', fontWeight:700,color:'var(--color-text)',
-          marginBottom:'12px'}}>
-          Your next project.<br/>
-          <span style={{background:'linear-gradient(135deg, #6366f1, #38bdf8)',
-            WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',
-            backgroundClip:'text'}}>Your next job.</span>
-        </h2>
-        <p style={{color:'var(--color-text-muted)',maxWidth:'560px',
-          margin:'0 auto 48px',lineHeight:1.6,fontSize: isMobile ? '0.9rem' : undefined}}>
-          Recruiters have seen 1000 todo apps and weather clones.
-          ProblemPool gives you real-world startup problems — with an AI
-          build plan, tech stack, and MVP roadmap — so you ship something
-          that actually belongs in your resume.
-        </p>
-        <div style={{display:'grid',gridTemplateColumns: isMobile ? '1fr' : 'repeat(3,1fr)',
-          gap:'24px',maxWidth:'900px',margin:'0 auto'}}>
-          <div style={{background:'var(--color-bg-secondary)',border:'1px solid var(--color-border)',
-            borderRadius:'12px',padding: isMobile ? '20px' : '32px 24px',textAlign:'left'}}>
-            <div style={{fontSize:'2rem',marginBottom:'16px'}}>🎯</div>
-            <h3 style={{color:'var(--color-text)',fontWeight:600,
-              marginBottom:'8px'}}>Pick a Real Problem</h3>
-            <p style={{color:'var(--color-text-muted)',fontSize:'0.9rem',lineHeight:1.6}}>
-              146 problems from AgriTech to FinTech, written from real user
-              pain — not made up by professors.</p>
+      <section style={{ padding: isMobile ? '48px 16px' : 'clamp(4rem, 7vw, 6rem) 24px', position: 'relative' }}>
+        <div style={{ maxWidth: 1040, margin: '0 auto' }}>
+          <div data-reveal style={{ textAlign: 'center', marginBottom: isMobile ? '2rem' : '2.75rem' }}>
+            <span className="eyebrow" style={{ marginBottom: '0.7rem' }}>Why ProblemPool</span>
+            <h2 style={{
+              fontSize: isMobile ? '1.65rem' : 'clamp(1.8rem, 3.4vw, 2.5rem)',
+              fontWeight: 800,
+              letterSpacing: '-0.03em',
+              color: 'var(--color-text)',
+              marginBottom: '0.9rem',
+            }}>
+              Your next project.<br />
+              <span className="text-gradient">Your next job.</span>
+            </h2>
+            <p style={{
+              color: 'var(--color-text-muted)',
+              maxWidth: '58ch',
+              margin: '0 auto',
+              lineHeight: 1.7,
+              fontSize: isMobile ? '0.92rem' : 'var(--text-sm)',
+            }}>
+              Recruiters have seen 1000 todo apps and weather clones.
+              ProblemPool gives you real-world startup problems — with an AI
+              build plan, tech stack, and MVP roadmap — so you ship something
+              that actually belongs in your resume.
+            </p>
           </div>
-          <div style={{background:'var(--color-bg-secondary)',border:'1px solid var(--color-border)',
-            borderRadius:'12px',padding: isMobile ? '20px' : '32px 24px',textAlign:'left'}}>
-            <div style={{fontSize:'2rem',marginBottom:'16px'}}>🤖</div>
-            <h3 style={{color:'var(--color-text)',fontWeight:600,
-              marginBottom:'8px'}}>Get Your AI Build Plan</h3>
-            <p style={{color:'var(--color-text-muted)',fontSize:'0.9rem',lineHeight:1.6}}>
-              Tech stack, timeline, feature list, MVP scope. Everything you
-              need to start building today.</p>
-          </div>
-          <div style={{background:'var(--color-bg-secondary)',border:'1px solid var(--color-border)',
-            borderRadius:'12px',padding: isMobile ? '20px' : '32px 24px',textAlign:'left'}}>
-            <div style={{fontSize:'2rem',marginBottom:'16px'}}>📄</div>
-            <h3 style={{color:'var(--color-text)',fontWeight:600,
-              marginBottom:'8px'}}>Add It to Your Resume</h3>
-            <p style={{color:'var(--color-text-muted)',fontSize:'0.9rem',lineHeight:1.6}}>
-              Stand out from the thousands of students who built the same
-              Amazon clone.</p>
+          <div
+            data-reveal-group
+            style={{
+              display: 'grid',
+              gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)',
+              gap: '1.15rem',
+            }}
+          >
+            {PORTFOLIO_CARDS.map(card => (
+              <div
+                key={card.title}
+                data-reveal-item
+                className="card card-interactive"
+                style={{
+                  padding: isMobile ? '1.35rem' : '1.85rem 1.6rem',
+                  textAlign: 'left',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.75rem',
+                }}
+              >
+                <div style={{
+                  width: 44, height: 44,
+                  borderRadius: 12,
+                  background: 'var(--gradient-electric-soft)',
+                  border: '1px solid rgba(34,211,238,0.20)',
+                  color: 'var(--color-primary)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  flexShrink: 0,
+                }}>
+                  {card.icon}
+                </div>
+                <h3 style={{
+                  color: 'var(--color-text)',
+                  fontWeight: 700,
+                  fontSize: 'var(--text-base)',
+                }}>
+                  {card.title}
+                </h3>
+                <p style={{ color: 'var(--color-text-muted)', fontSize: '0.92rem', lineHeight: 1.65 }}>
+                  {card.desc}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* ── Domains ─────────────────────────────────────── */}
-      <section style={{ padding: 'clamp(3rem, 6vw, 5rem) 0' }}>
+      <section style={{ padding: 'clamp(2.5rem, 5vw, 5rem) 0' }}>
         <div className="container-wide">
-          <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+          <div data-reveal style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+            <span className="eyebrow" style={{ marginBottom: '0.7rem' }}>9 Domains</span>
             <h2 style={{
               fontFamily: 'var(--font-display)',
               fontSize: 'var(--text-xl)', fontWeight: 800,
-              letterSpacing: '-0.02em', marginBottom: '0.5rem',
+              letterSpacing: '-0.03em', marginBottom: '0.5rem',
             }}>
-              Explore by Domain
+              Explore by <span className="text-gradient">Domain</span>
             </h2>
             <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
               Problems from every sector of the global market
@@ -325,12 +482,11 @@ export default function Landing() {
                     <div className="skeleton" style={{ height: '0.875rem', width: '90%' }} />
                   </div>
                 ))
-              : domains.map((d, i) => (
+              : domains.map(d => (
                   <DomainCard
                     key={d.id}
                     domain={d}
                     imageId={DOMAIN_IMAGES[d.slug] || DOMAIN_IMAGES[d.name?.toLowerCase()] || undefined}
-                    className={`stagger-${Math.min(i + 1, 4)}`}
                   />
                 ))
             }
@@ -339,47 +495,68 @@ export default function Landing() {
       </section>
 
       {/* ── How it works ────────────────────────────────── */}
-      <section style={{ padding: 'clamp(3rem, 6vw, 5rem) 0', background: 'var(--color-surface)' }}>
+      <section style={{
+        padding: 'clamp(3.5rem, 7vw, 5.5rem) 0',
+        background: 'radial-gradient(650px 320px at 84% 0%, rgba(99,102,241,0.12), transparent 70%), var(--color-surface)',
+        borderTop: '1px solid var(--color-border)',
+        borderBottom: '1px solid var(--color-border)',
+      }}>
         <div className="container">
-          <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+          <div data-reveal style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+            <span className="eyebrow" style={{ marginBottom: '0.7rem' }}>3 Steps</span>
             <h2 style={{
               fontFamily: 'var(--font-display)',
               fontSize: 'var(--text-xl)', fontWeight: 800,
-              letterSpacing: '-0.02em', marginBottom: '0.5rem',
+              letterSpacing: '-0.03em', marginBottom: '0.5rem',
             }}>
-              How It Works
+              How <span className="text-gradient">It Works</span>
             </h2>
             <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
               From problem to product in 3 steps
             </p>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '1.5rem' }}>
+          <div
+            data-reveal-group
+            style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '1.25rem' }}
+          >
             {steps.map((step, i) => (
               <div
                 key={i}
+                data-reveal-item
                 className="card card-interactive"
                 style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '0.875rem' }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
                   <div style={{
-                    width: 44, height: 44, borderRadius: 'var(--radius-md)',
-                    background: 'rgba(14,165,233,0.1)',
+                    width: 46, height: 46, borderRadius: 13,
+                    background: 'var(--gradient-electric-soft)',
+                    border: '1px solid rgba(34,211,238,0.20)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     color: 'var(--color-primary)', flexShrink: 0,
                   }}>
                     {step.icon}
                   </div>
                   <span style={{
-                    fontSize: '0.65rem', fontWeight: 700,
-                    color: 'var(--color-text-faint)',
-                    letterSpacing: '0.1em', textTransform: 'uppercase',
+                    fontFamily: 'var(--font-display)',
+                    fontSize: '1.9rem', fontWeight: 800,
+                    color: 'var(--color-border)',
+                    lineHeight: 1, letterSpacing: '-0.04em',
+                    userSelect: 'none',
                   }}>
-                    Step {i + 1}
+                    0{i + 1}
                   </span>
                 </div>
+                <span style={{
+                  fontSize: '0.65rem', fontWeight: 700,
+                  color: 'var(--color-text-faint)',
+                  letterSpacing: '0.14em', textTransform: 'uppercase',
+                }}>
+                  Step {i + 1}
+                </span>
                 <h3 style={{
                   fontFamily: 'var(--font-display)',
                   fontSize: 'var(--text-base)', fontWeight: 700,
+                  marginTop: '-0.5rem',
                 }}>
                   {step.title}
                 </h3>
@@ -394,13 +571,14 @@ export default function Landing() {
 
       {/* ── Pricing ─────────────────────────────────────── */}
       {SHOW_BILLING_UI && (
-      <section style={{ padding: 'clamp(3rem, 6vw, 5rem) 0' }}>
+      <section style={{ padding: 'clamp(3.5rem, 7vw, 5.5rem) 0' }}>
         <div className="container">
-          <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+          <div data-reveal style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+            <span className="eyebrow" style={{ marginBottom: '0.7rem' }}>Pricing</span>
             <h2 style={{
               fontFamily: 'var(--font-display)',
               fontSize: 'var(--text-xl)', fontWeight: 800,
-              letterSpacing: '-0.02em', marginBottom: '0.5rem',
+              letterSpacing: '-0.03em', marginBottom: '0.5rem',
             }}>
               Credit Packs
             </h2>
@@ -409,15 +587,19 @@ export default function Landing() {
             </p>
           </div>
 
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))',
-            gap: '1.25rem',
-            maxWidth: 860, margin: '0 auto',
-          }}>
+          <div
+            data-reveal-group
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))',
+              gap: '1.25rem',
+              maxWidth: 860, margin: '0 auto',
+            }}
+          >
             {CREDIT_PACKS.map(pack => (
               <div
                 key={pack.id}
+                data-reveal-item
                 className={`card ${pack.popular ? 'card-glow' : 'card-interactive'}`}
                 style={{
                   padding: '1.875rem',
@@ -432,11 +614,11 @@ export default function Landing() {
                     display: 'inline-block',
                     alignSelf: 'flex-start',
                     marginBottom: '0.75rem',
-                    background: 'linear-gradient(90deg, var(--color-primary), #38bdf8)',
+                    background: 'var(--gradient-electric)',
                     color: '#fff', fontSize: '0.65rem', fontWeight: 700,
                     padding: '0.22rem 0.875rem',
                     borderRadius: '9999px', letterSpacing: '0.06em',
-                    whiteSpace: 'nowrap', boxShadow: '0 2px 8px rgba(14,165,233,0.35)',
+                    whiteSpace: 'nowrap', boxShadow: '0 4px 16px rgba(99,102,241,0.4)',
                   }}>
                     MOST POPULAR
                   </div>
@@ -493,6 +675,77 @@ export default function Landing() {
         </div>
       </section>
       )}
+
+      {/* ── Final CTA band ──────────────────────────────── */}
+      <section data-reveal style={{ padding: isMobile ? '40px 16px 8px' : 'clamp(3.5rem, 7vw, 5rem) 24px 12px' }}>
+        <div className="container" style={{ maxWidth: 1040 }}>
+          <div className="cta-band">
+            <div className="cta-band-inner" style={{ textAlign: 'center' }}>
+              <span className="eyebrow" style={{ marginBottom: '0.75rem' }}>Start Building</span>
+              <h2 style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: isMobile ? '1.55rem' : 'clamp(1.7rem, 3.4vw, 2.4rem)',
+                fontWeight: 800,
+                letterSpacing: '-0.03em',
+                marginBottom: '0.8rem',
+              }}>
+                Your next project starts with a <span className="text-gradient">real problem.</span>
+              </h2>
+              <p style={{
+                color: 'var(--color-text-muted)',
+                maxWidth: '50ch',
+                margin: '0 auto 1.75rem',
+                fontSize: 'var(--text-sm)',
+                lineHeight: 1.7,
+              }}>
+                146 real-world problems across 9 domains, each with an AI build plan, tech stack and MVP roadmap. Pick one and start shipping.
+              </p>
+              <div style={{
+                display: 'flex',
+                gap: '0.75rem',
+                justifyContent: 'center',
+                flexDirection: isMobile ? 'column' : 'row',
+                alignItems: 'center',
+              }}>
+                <Link to="/problems" className="btn btn-primary btn-lg" style={{ width: isMobile ? '100%' : undefined }}>
+                  Browse Problems <ArrowRight size={18} className="btn-arrow" />
+                </Link>
+                <Link to="/submit" className="btn btn-secondary btn-lg" style={{ width: isMobile ? '100%' : undefined }}>
+                  Submit a Problem
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
+  )
+}
+
+function StatItem({ stat, isMobile, showDivider }: { stat: { value: number; label: string }; isMobile: boolean; showDivider: boolean }) {
+  return (
+    <>
+      {showDivider && <div style={{ width: '1px', height: 34, background: 'var(--color-border)', flexShrink: 0 }} />}
+      <div style={{ textAlign: 'center', flex: 1, minWidth: 0 }}>
+        <div style={{
+          color: 'var(--color-primary)',
+          fontFamily: 'var(--font-display)',
+          fontWeight: 800,
+          fontSize: isMobile ? '1.15rem' : '1.5rem',
+          letterSpacing: '-0.02em',
+          lineHeight: 1.2,
+        }}>
+          <span data-count-to={stat.value}>{stat.value}</span>
+        </div>
+        <div style={{
+          color: 'var(--color-text-muted)',
+          fontSize: isMobile ? '0.65rem' : '0.78rem',
+          marginTop: 2,
+          whiteSpace: 'nowrap',
+        }}>
+          {stat.label}
+        </div>
+      </div>
+    </>
   )
 }

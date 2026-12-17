@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Zap, Package, Lock, Heart, Bell, BellOff } from 'lucide-react'
 import { supabase, callEdgeFunction } from '../lib/supabase'
@@ -7,6 +7,7 @@ import { useToast } from '../lib/toast'
 import type { Problem, CreditTransaction } from '../types'
 import { CREDIT_PACKS } from '../types'
 import { FREE_ACCESS_MODE, SHOW_BILLING_UI } from '../config/features'
+import { gsap, useGsap } from '../lib/animations'
 
 type ProfileTab = 'submitted' | 'unlocked' | 'credits' | 'buy'
 
@@ -25,12 +26,26 @@ export default function Profile() {
   const [activeTab, setActiveTab] = useState<ProfileTab>('submitted')
   const navigate = useNavigate()
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768)
+  const pageRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const handler = () => setIsMobile(window.innerWidth < 768)
     window.addEventListener('resize', handler)
     return () => window.removeEventListener('resize', handler)
   }, [])
+
+  useGsap((scope) => {
+    const els = scope.querySelectorAll<HTMLElement>('[data-profile-reveal]')
+    if (!els.length) return
+    gsap.from(els, {
+      opacity: 0,
+      y: 16,
+      duration: 0.45,
+      ease: 'power2.out',
+      stagger: 0.08,
+      clearProps: 'opacity,transform',
+    })
+  }, [], pageRef)
 
   useEffect(() => {
     if (!user) return
@@ -118,7 +133,7 @@ export default function Profile() {
         },
       },
       prefill: { email: user.email },
-      theme: { color: '#0ea5e9' },
+      theme: { color: '#22D3EE' },
     })
 
     rzp.open()
@@ -146,11 +161,12 @@ export default function Profile() {
   ]
 
   return (
-    <div className="page-enter" style={{ padding: 'clamp(1.5rem, 4vw, 3rem) 0' }}>
+    <div ref={pageRef} className="page-enter" style={{ padding: 'clamp(1.5rem, 4vw, 3rem) 0' }}>
       <div className="container" style={{ maxWidth: 900 }}>
         {/* Profile header */}
-        <div className="card" style={{ padding: isMobile ? '16px' : 'clamp(1.25rem, 3vw, 2rem)', marginBottom: '1.5rem', display: 'flex', flexDirection: isMobile ? 'column' : 'row', flexWrap: 'wrap', gap: '1.25rem', alignItems: isMobile ? 'center' : 'center', textAlign: isMobile ? 'center' : undefined }}>
-          <div style={{ width: 60, height: 60, borderRadius: '50%', background: 'rgba(14,165,233,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--text-lg)', fontWeight: 800, color: 'var(--color-primary)', flexShrink: 0 }}>
+        <div data-profile-reveal className="card" style={{ padding: isMobile ? '16px' : 'clamp(1.25rem, 3vw, 2rem)', marginBottom: '1.5rem', display: 'flex', flexDirection: isMobile ? 'column' : 'row', flexWrap: 'wrap', gap: '1.25rem', alignItems: isMobile ? 'center' : 'center', textAlign: isMobile ? 'center' : undefined, overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: 'var(--gradient-electric)' }} />
+          <div className="avatar-gradient" style={{ width: 60, height: 60, fontSize: 'var(--text-lg)' }}>
             {initials}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -177,13 +193,13 @@ export default function Profile() {
 
 
         {/* Tabs */}
-        <div style={{ display: 'flex', gap: '0.25rem', marginBottom: '1rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <div data-profile-reveal style={{ display: 'flex', gap: '0.25rem', marginBottom: '1rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
           {tabs.map(([tab, label, count]) => (
             <button key={tab} onClick={() => setActiveTab(tab)}
               className={`btn btn-sm ${activeTab === tab ? 'btn-primary' : 'btn-ghost'}`}
               style={{ whiteSpace: 'nowrap', fontSize: isMobile ? '0.85rem' : undefined, flexShrink: 0 }}>
               {label}
-              {!isMobile && <span style={{ background: activeTab === tab ? 'rgba(255,255,255,0.2)' : 'var(--color-surface-2)', borderRadius: '9999px', padding: '0.1rem 0.45rem', fontSize: '0.65rem', fontWeight: 700 }}>{count}</span>}
+              {!isMobile && <span style={{ background: activeTab === tab ? 'rgba(127,127,127,0.24)' : 'var(--color-surface-2)', borderRadius: '9999px', padding: '0.1rem 0.45rem', fontSize: '0.65rem', fontWeight: 700 }}>{count}</span>}
             </button>
           ))}
         </div>

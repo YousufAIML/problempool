@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Lock, Star, Heart, Unlock } from 'lucide-react'
+import { Lock, Star, Heart, Unlock, ArrowRight } from 'lucide-react'
 import type { Problem } from '../types'
 import { useAuth } from '../lib/auth'
 import { FREE_ACCESS_MODE } from '../config/features'
@@ -16,11 +16,13 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
   const notLoggedIn = !FREE_ACCESS_MODE && !user
 
   return (
-    <article className="card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+    <article data-problem-card className="card problem-card" style={{ padding: '1.35rem', display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
         <Link to={`/problems/${problem.id}`} style={{ textDecoration: 'none', flex: 1 }}>
-          <h3 style={{
+          <h3
+            className="problem-title"
+            style={{
               fontSize: 'var(--text-sm)',
               fontWeight: 700,
               color: 'var(--color-text)',
@@ -31,8 +33,6 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
             }}
-            onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-primary)')}
-            onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text)')}
           >
             {problem.title}
           </h3>
@@ -76,7 +76,7 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
           .filter(t => t.track !== 'project_based')
           .slice(0, 2)
         return visible.length > 0 ? (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
             {visible.map(t => (
               <span key={t.track} className="badge badge-neutral" style={{ fontSize: '0.7rem', padding: '2px 8px' }}>
                 {TRACK_LABELS[t.track] ?? t.track}
@@ -88,7 +88,7 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
 
       {/* Description with blur */}
       <div className="watermark-container" style={{ flex: 1, overflow: 'hidden', maxHeight: '7rem', minHeight: '4rem' }}>
-        <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', lineHeight: 1.6,
+        <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', lineHeight: 1.65,
           display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
           className={(isLocked || notLoggedIn) ? 'blur-lock' : undefined}>
           {problem.description}
@@ -99,6 +99,7 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
       {FREE_ACCESS_MODE && (
         <Link
           to={`/problems/${problem.id}`}
+          className="problem-read-link"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -107,10 +108,10 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
             fontWeight: 600,
             color: 'var(--color-primary)',
             textDecoration: 'none',
-            marginTop: '0.25rem',
+            marginTop: '0.15rem',
           }}
         >
-          Read Problem →
+          Read Problem <ArrowRight size={13} />
         </Link>
       )}
 
