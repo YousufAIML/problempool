@@ -142,7 +142,7 @@ serve(async (req) => {
             .eq('problem_id', problem_id)
             .maybeSingle()
 
-          if (cachedPlan?.generated_plan) {
+          if (cachedPlan?.generated_plan && isCompletePlan(cachedPlan.generated_plan)) {
             console.log(`✅ User ${user_id} already purchased — serving from cache`)
             return json({
               success: true,
@@ -151,8 +151,8 @@ serve(async (req) => {
               from_cache: true,
             })
           }
-          // Cache missing but user already paid — fall through to regenerate
-          console.log(`⚠️ Cache miss for already-purchased plan — regenerating`)
+          // Cache missing or incomplete but user already paid — fall through to regenerate
+          console.log(`⚠️ Cache miss/incomplete for already-purchased plan — regenerating`)
         }
       }
 
@@ -164,7 +164,7 @@ serve(async (req) => {
           .eq('problem_id', problem_id)
           .maybeSingle()
 
-        if (cachedPlan?.generated_plan) {
+        if (cachedPlan?.generated_plan && isCompletePlan(cachedPlan.generated_plan)) {
           console.log(`✅ Free mode — serving cached plan for ${problem_id}`)
           return json({
             success: true,
@@ -172,6 +172,9 @@ serve(async (req) => {
             credits_deducted: false,
             from_cache: true,
           })
+        }
+        if (cachedPlan?.generated_plan) {
+          console.warn(`⚠️ Cached plan for ${problem_id} is incomplete — regenerating`)
         }
       }
 
@@ -203,7 +206,7 @@ serve(async (req) => {
           .eq('problem_id', problem_id)
           .maybeSingle()
 
-        if (cachedPlan?.generated_plan) {
+        if (cachedPlan?.generated_plan && isCompletePlan(cachedPlan.generated_plan)) {
           console.log(`✅ Serving cached plan to new user after credit deduction`)
           return json({
             success: true,
@@ -238,29 +241,64 @@ serve(async (req) => {
       const prompt = buildAllPlans(problem, tracksString)
       let content = ''
       let usedModel = ''  // ── Bug #6 Fix: track which model actually succeeded
+      let bestContent = ''
+      let bestModel = ''
+      const messages = [
+        {
+          role: 'system',
+          content: 'You are a senior Indian startup technical advisor. Follow all instructions exactly. Generate all three plans completely without truncating.',
+        },
+        { role: 'user', content: prompt },
+      ]
 
       for (const model of GROQ_MODELS) {
         try {
           console.log(`Trying Groq model: ${model}`)
-          const groqResp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          // Reasoning models (gpt-oss) spend part of the completion budget on
+          // hidden reasoning tokens, so use max_completion_tokens and low effort
+          // to make sure all three plans fit in the response.
+          const requestBody: Record<string, unknown> = {
+            model,
+            max_completion_tokens: 5000,
+            temperature: 0.65,
+            messages,
+          }
+          if (model.startsWith('openai/gpt-oss')) {
+            requestBody.reasoning_effort = 'low'
+          }
+
+          let groqResp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
             method: 'POST',
             headers: {
               Authorization: `Bearer ${GROQ_KEY}`,
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({
-              model,
-              max_tokens: 2200,
-              temperature: 0.65,
-              messages: [
-                {
-                  role: 'system',
-                  content: 'You are a senior Indian startup technical advisor. Follow all instructions exactly. Generate all three plans completely without truncating.',
-                },
-                { role: 'user', content: prompt },
-              ],
-            }),
+            body: JSON.stringify(requestBody),
           })
+
+          // Fallback for models that reject max_completion_tokens/reasoning_effort
+          if (groqResp.status === 400) {
+            const errText = await groqResp.text().catch(() => '')
+            if (/max_completion_tokens|reasoning_effort|max_tokens/i.test(errText)) {
+              console.warn(`Groq model ${model} rejected new params, retrying with max_tokens`)
+              groqResp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                  Authorization: `Bearer ${GROQ_KEY}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  model,
+                  max_tokens: 5000,
+                  temperature: 0.65,
+                  messages,
+                }),
+              })
+            } else {
+              console.warn(`Groq model ${model} failed (400):`, errText)
+              continue
+            }
+          }
 
           if (!groqResp.ok) {
             const errBody = await groqResp.json().catch(() => ({}))
@@ -269,17 +307,34 @@ serve(async (req) => {
           }
 
           const groqData = await groqResp.json()
-          content = groqData.choices?.[0]?.message?.content?.trim() ?? ''
-          if (content) {
-            usedModel = model  // ── record actual model used
-            console.log(`✅ Groq responded using model: ${model}`)
-            break
-          } else {
+          const rawContent = groqData.choices?.[0]?.message?.content?.trim() ?? ''
+          if (!rawContent) {
             console.warn(`Groq model ${model} returned empty content, trying next`)
+            continue
           }
+
+          if (rawContent.length > bestContent.length) {
+            bestContent = rawContent
+            bestModel = model
+          }
+
+          if (isCompletePlan(rawContent)) {
+            content = rawContent
+            usedModel = model
+            console.log(`✅ Groq responded using model: ${model} (${rawContent.length} chars, complete)`)
+            break
+          }
+          console.warn(`Groq model ${model} returned an incomplete/truncated plan (${rawContent.length} chars) — trying next`)
         } catch (fetchErr) {
           console.warn(`Groq fetch error for model ${model}:`, fetchErr)
         }
+      }
+
+      // Use longest response as a last resort if no model produced a complete plan
+      if (!content && bestContent) {
+        content = bestContent
+        usedModel = bestModel
+        console.warn(`⚠️ All models returned incomplete plans — serving longest (${bestModel}, ${bestContent.length} chars)`)
       }
 
       // 8. All models failed
@@ -288,20 +343,24 @@ serve(async (req) => {
         return json({ message: 'AI service unavailable — credits refunded. Please try again later.' }, 503)
       }
 
-      // 9. Save to cache for future users
-      const { error: cacheErr } = await supabase
-        .from('build_plan_cache')
-        .upsert({
-          problem_id,
-          generated_plan: content,
-          model_used: usedModel,  // ── Bug #6 Fix: actual model, not hardcoded string
-          created_at: new Date().toISOString(),
-        }, { onConflict: 'problem_id' })
+      // 9. Save to cache for future users (only complete plans — never poison cache)
+      if (isCompletePlan(content)) {
+        const { error: cacheErr } = await supabase
+          .from('build_plan_cache')
+          .upsert({
+            problem_id,
+            generated_plan: content,
+            model_used: usedModel,  // ── Bug #6 Fix: actual model, not hardcoded string
+            created_at: new Date().toISOString(),
+          }, { onConflict: 'problem_id' })
 
-      if (cacheErr) {
-        console.error('Cache save error (non-fatal):', cacheErr.message)
+        if (cacheErr) {
+          console.error('Cache save error (non-fatal):', cacheErr.message)
+        } else {
+          console.log(`✅ Build plan cached for problem ${problem_id}`)
+        }
       } else {
-        console.log(`✅ Build plan cached for problem ${problem_id}`)
+        console.warn(`⚠️ Not caching incomplete plan for ${problem_id}`)
       }
 
       // 10. Return
@@ -326,6 +385,28 @@ function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: { ...cors, 'Content-Type': 'application/json' },
+  })
+}
+
+// A cached/generated response is only usable if all three plan sections exist
+// in order and each one reaches its "Key Risks" section. Earlier gpt-oss
+// responses were truncated before the Startup plan because max_tokens was too low.
+function isCompletePlan(content: string): boolean {
+  if (!content) return false
+  const markers = ['---PLAN:PLACEMENT---', '---PLAN:HACKATHON---', '---PLAN:STARTUP---']
+  const positions = markers.map((m) => content.indexOf(m))
+  if (positions.some((p) => p === -1)) return false
+  if (!(positions[0] < positions[1] && positions[1] < positions[2])) return false
+
+  const sections = markers.map((marker, i) => {
+    const start = positions[i] + marker.length
+    const end = i + 1 < markers.length ? positions[i + 1] : content.indexOf('---END---', start) === -1 ? content.length : content.indexOf('---END---', start)
+    return content.slice(start, end)
+  })
+  return sections.every((section) => {
+    if (section.trim().length < 300) return false
+    const riskIdx = section.search(/key\s+risks?/i)
+    return riskIdx !== -1 && section.length - riskIdx >= 120
   })
 }
 
@@ -371,6 +452,7 @@ DEPLOYMENT RULES:
 - Always use Razorpay for Indian payment features
 
 Generate THREE complete build plans below. Do not truncate any plan.
+Keep each plan focused and concise (about 350-450 words) so all three fit in one response. You MUST include all three sections in order with the exact marker lines (---PLAN:PLACEMENT---, ---PLAN:HACKATHON---, ---PLAN:STARTUP---) and finish with ---END---. Prefer bullet lists; if you use markdown tables, keep them to at most 4 columns.
 
 ---PLAN:PLACEMENT---
 ## Build Plan: Placement Portfolio
