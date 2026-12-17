@@ -408,7 +408,7 @@ ${PLAN_MARKDOWN_CSS}
                         justifyContent: 'center',
                       }}
                     >
-                      <span>{isMobile ? label.split(' ')[0] : label}</span>
+                      <span style={{ whiteSpace: 'nowrap' }}>{label}</span>
                       {!isMobile && <span style={{ fontSize: '0.7rem', opacity: 0.8 }}>{desc}</span>}
                     </button>
                   ))}
