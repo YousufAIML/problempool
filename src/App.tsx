@@ -1,6 +1,7 @@
-import React from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import React, { useEffect } from 'react'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './lib/auth'
+import { setSeo, DEFAULT_TITLE, DEFAULT_DESCRIPTION } from './lib/seo'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import Landing from './pages/Landing'
@@ -20,9 +21,52 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+function RouteSeo() {
+  const location = useLocation()
+
+  useEffect(() => {
+    const path = location.pathname
+    // Problem detail pages set their own SEO once the problem loads.
+    if (path.startsWith('/problems/')) return
+
+    if (path === '/problems') {
+      setSeo({
+        title: 'Problem Library — 146 Real-World Project Ideas | ProblemPool',
+        description: 'Browse 146 curated problem statements across 9 global domains — AgriTech, FinTech, EdTech, HealthTech, GovTech, CleanTech, Logistics, RetailTech and SocialImpact — with AI build plans for portfolio projects, hackathons and startups.',
+        path: '/problems',
+      })
+    } else if (path === '/submit') {
+      setSeo({
+        title: 'Submit a Problem — ProblemPool',
+        description: 'Found a real problem worth solving? Submit it to ProblemPool to get an AI validation score and share it with builders worldwide.',
+        path: '/submit',
+      })
+    } else if (path === '/privacy') {
+      setSeo({
+        title: 'Privacy Policy — ProblemPool',
+        description: 'Learn how ProblemPool collects, uses, and protects your data, including AI processing and payment information.',
+        path: '/privacy',
+      })
+    } else if (path === '/terms') {
+      setSeo({
+        title: 'Terms of Service — ProblemPool',
+        description: 'Read the terms and conditions for using ProblemPool, including acceptable use, credits, and AI-generated content.',
+        path: '/terms',
+      })
+    } else if (path === '/auth' || path === '/profile' || path === '/admin') {
+      setSeo({ title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION, path: '/', noindex: true })
+    } else {
+      setSeo({ title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION, path: '/' })
+    }
+  }, [location.pathname])
+
+  return null
+}
+
 export default function App() {
   return (
     <>
+      <RouteSeo />
       <Navbar />
       <main style={{ minHeight: 'calc(100dvh - 64px)' }}>
         <Routes>

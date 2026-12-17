@@ -10,6 +10,7 @@ import type { Problem } from '../types'
 import { CREDIT_COSTS } from '../types'
 import { FREE_ACCESS_MODE } from '../config/features'
 import { markdownToHtml, PLAN_MARKDOWN_CSS, escapeHtml } from '../lib/markdown'
+import { setSeo } from '../lib/seo'
 
 interface PublicProblem {
   id: string
@@ -137,6 +138,17 @@ if (p.submitted_by) {
     }
     load()
   }, [id, user])
+
+  useEffect(() => {
+    if (!problem) return
+    const clean = problem.description.replace(/\s+/g, ' ').trim()
+    const desc = clean.length > 155 ? `${clean.slice(0, 152)}...` : clean
+    setSeo({
+      title: `${problem.title} — ProblemPool`,
+      description: desc,
+      path: `/problems/${problem.id}`,
+    })
+  }, [problem])
 
   const handleRelatable = async () => {
     if (!user || !problem) { toast('info', 'Sign in to mark problems as relatable'); return }
