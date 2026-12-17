@@ -246,7 +246,7 @@ serve(async (req) => {
       const messages = [
         {
           role: 'system',
-          content: 'You are a senior Indian startup technical advisor. Follow all instructions exactly. Generate all three plans completely without truncating.',
+          content: 'You are a senior startup technical advisor. Follow all instructions exactly. Generate all three plans completely without truncating.',
         },
         { role: 'user', content: prompt },
       ]
@@ -429,7 +429,7 @@ function buildAllPlans(
   problem?: { title?: string; description?: string; who_faces_it?: string },
   tracksString = 'general'
 ): string {
-  return `You are a senior Indian startup technical advisor helping students build portfolio projects for placements. You understand Indian market constraints: low connectivity in tier-2/3 cities, regional language needs, Razorpay over Stripe, Render/Railway for Python deployments, Vercel for frontend.
+  return `You are a senior startup technical advisor helping builders create portfolio projects, hackathon entries, and startup MVPs. You understand global market constraints: low connectivity and intermittent internet in rural or underserved regions, local language and accessibility needs, and widely available payment providers such as Stripe, Paddle, or Lemon Squeezy. Recommend Render or Railway for Python deployments and Vercel for frontend.
 
 Problem: ${problem?.title ?? 'Untitled'}
 Who faces it: ${problem?.who_faces_it ?? 'Not specified'}
@@ -440,22 +440,22 @@ STRICT TECH STACK RULES based on career tracks:
 - data_analysis → Python + Pandas + PostgreSQL + Streamlit. Never React or Node.js as primary stack.
 - data_science → Python + Scikit-learn or TensorFlow + FastAPI + Streamlit or Gradio.
 - data_engineering → Python + Prefect or Airflow + PostgreSQL + Metabase for dashboards.
-- mern only (placement) → React + Vite + Tailwind + Node.js + Express + JWT + PostgreSQL with Prisma. Railway for backend + Vercel for frontend. No Supabase — student must write real backend code.
+- mern only (portfolio) → React + Vite + Tailwind + Node.js + Express + JWT + PostgreSQL with Prisma. Railway for backend + Vercel for frontend. No Supabase — the builder must write real backend code.
 - mern only (hackathon/startup) → React + Vite + Tailwind + Supabase + Vercel.
 - mern + data_analysis → React frontend + Python FastAPI backend + PostgreSQL + Supabase + Vercel.
 - general → React + Vite + Tailwind + Supabase + Vercel.
 
 DEPLOYMENT RULES:
-- Python projects → Render or Railway (free tier, student friendly)
+- Python projects → Render or Railway (free tier, builder friendly)
 - JavaScript projects → Vercel + Supabase
-- Never recommend: Heroku, AWS, MongoDB, Stripe
-- Always use Razorpay for Indian payment features
+- Never recommend: Heroku, AWS, MongoDB
+- For payment features, recommend widely available providers such as Stripe, Paddle, or Lemon Squeezy; mention regional options only if clearly relevant to the target users
 
 Generate THREE complete build plans below. Do not truncate any plan.
-Keep each plan focused and concise (about 350-450 words) so all three fit in one response. You MUST include all three sections in order with the exact marker lines (---PLAN:PLACEMENT---, ---PLAN:HACKATHON---, ---PLAN:STARTUP---) and finish with ---END---. Prefer bullet lists; if you use markdown tables, keep them to at most 4 columns.
+Keep each plan focused and concise (about 350-450 words) so all three fit in one response. You MUST include all three sections in order with the exact marker lines (---PLAN:PLACEMENT---, ---PLAN:HACKATHON---, ---PLAN:STARTUP---) and finish with ---END---. Do not mention any specific country or regional market unless the problem itself is explicitly tied to one. Prefer bullet lists; if you use markdown tables, keep them to at most 4 columns.
 
 ---PLAN:PLACEMENT---
-## Build Plan: Placement Portfolio
+## Build Plan: Portfolio Project
 Goal: Impress recruiters. Show real backend code, no BaaS shortcuts.
 
 ### Recommended Tech Stack
@@ -472,7 +472,7 @@ Week 2: [specific to this problem]
 Week 3: [specific to this problem]
 Week 4: [specific to this problem]
 
-### Key Risks for Indian Market
+### Key Risks
 - [Risk 1 + mitigation]
 - [Risk 2 + mitigation]
 
@@ -500,10 +500,10 @@ Hour 20-24: [specific to this problem — testing + deployment + demo prep]
 
 ---PLAN:STARTUP---
 ## Build Plan: Startup MVP
-Goal: Validate with real Indian users and launch. Focus on monetization and market fit.
+Goal: Validate with real users and launch. Focus on monetization and market fit.
 
 ### Recommended Tech Stack
-(Follow strict rules based on tracks. Add Razorpay, analytics, scalability.)
+(Follow strict rules based on tracks. Add payments, analytics, scalability.)
 
 ### 3 Solution Approaches
 1. [Name]: [description]. Pro: [one sentence]. Con: [one sentence].
@@ -516,7 +516,7 @@ Week 3-4: [specific to this problem]
 Week 5-6: [specific to this problem]
 Week 7-8: [specific to this problem]
 
-### Key Risks for Indian Market
+### Key Risks
 - [Risk 1 + mitigation]
 - [Risk 2 + mitigation]
 - [Risk 3 + mitigation]

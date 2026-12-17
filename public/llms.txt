@@ -1,44 +1,37 @@
 # ProblemPool
 
-> A curated platform of real-world problem statements for Indian developers and students.
+> A curated platform of real-world problem statements for developers, students, and founders worldwide.
 
 ## What is ProblemPool?
 
-ProblemPool (problempool.tech) helps BCA, BTech, and MCA students in India find real project ideas for placements, hackathons, and startup MVPs. Instead of building generic todo apps or weather clones, students pick real problems faced by real people across India.
+ProblemPool (problempool.tech) helps students, developers, and founders find real project ideas for portfolios, hackathons, and startup MVPs. Instead of building generic todo apps or weather clones, builders pick real problems faced by real people around the world.
 
 ## What's available?
 
-- 104 curated problem statements
+- 146 curated problem statements
 - 9 domains: AgriTech, FinTech, EdTech, HealthTech, GovTech, CleanTech, Logistics, RetailTech, SocialImpact
 - AI-generated build plans for each problem with:
   - 3 solution approaches
   - Recommended tech stack (context-aware: Python/Pandas for data problems, MERN for web problems)
   - MVP timeline (4 weeks for portfolio, 24 hours for hackathon, 8 weeks for startup)
-  - Key risks for Indian market
+  - Key risks and mitigations
 - Career track tagging: MERN Stack, Data Analysis, Data Science, Data Engineering, Coding Practice
-- Problems sourced from real user submissions, SIH, and public hackathons
+- Problems sourced from real user submissions, public hackathons, and community contributions
 
 ## Who is it for?
 
-Indian college students (BCA/BTech/MCA) who need:
-- A real project for their placement portfolio
+Students, developers, and founders who need:
+- A real project for their portfolio
 - A problem statement for a hackathon
-- A startup idea validated for the Indian market
+- A startup idea validated for real users
 
 ## How does it work?
 
 1. Browse problems by domain or career track
-2. Unlock full problem details using credits
+2. Read full problem details — free
 3. Generate an AI build plan tailored to your goal
-   (Placement Portfolio / Hackathon / Startup MVP)
+   (Portfolio Project / Hackathon / Startup MVP)
 4. Build and add to your resume
-
-## Pricing
-
-- Free to join — 100 credits on signup
-- Basic: ₹49 for 100 credits (10 problem unlocks)
-- Standard: ₹99 for 300 credits (30 problem unlocks)
-- Pro: ₹199 for 700 credits (70 problem unlocks)
 
 ## Contact
 

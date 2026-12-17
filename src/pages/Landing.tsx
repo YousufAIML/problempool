@@ -27,7 +27,7 @@ const PACK_ICONS: Record<string, string> = {
 }
 
 /* ── Social proof avatars ──────────────────────────────── */
-const PROOF_NAMES = ['Arjun', 'Priya', 'Rahul', 'Sneha', 'Vikram']
+const PROOF_NAMES = ['Alex', 'Maya', 'Daniel', 'Sofia', 'Liam']
 
 export default function Landing() {
   const [domains, setDomains] = useState<Domain[]>([])
@@ -155,7 +155,7 @@ export default function Landing() {
               letterSpacing: '0.02em',
             }}>
               <Zap size={11} fill="currentColor" />
-              104 curated problems · 9 domains · Built for Indian students
+              146 curated problems · 9 domains · Built for builders everywhere
             </div>
 
             {/* Heading */}
@@ -186,7 +186,7 @@ export default function Landing() {
                 lineHeight: 1.65,
               }}
             >
-              Stop building todo apps. Pick a real India problem, ship a project that stands out in placements.
+              Stop building todo apps. Pick a real-world problem and ship a project that stands out.
             </p>
 
             {/* CTAs */}
@@ -230,37 +230,37 @@ export default function Landing() {
               boxSizing: 'border-box',
             }}>
               <div style={{textAlign:'center'}}>
-                <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:isMobile?'1rem':'1.25rem'}}>104</div>
-                <div style={{color:'var(--color-text-secondary)',fontSize:'0.8rem'}}>Problems</div>
+                <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:isMobile?'1rem':'1.25rem'}}>146</div>
+                <div style={{color:'var(--color-text-muted)',fontSize:'0.8rem'}}>Problems</div>
               </div>
               <div style={{width:'1px',height:'32px',background:'var(--color-border)'}}/>
               <div style={{textAlign:'center'}}>
                 <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:isMobile?'1rem':'1.25rem'}}>9</div>
-                <div style={{color:'var(--color-text-secondary)',fontSize:'0.8rem'}}>Domains</div>
+                <div style={{color:'var(--color-text-muted)',fontSize:'0.8rem'}}>Domains</div>
               </div>
               <div style={{width:'1px',height:'32px',background:'var(--color-border)'}}/>
               <div style={{textAlign:'center'}}>
                 <div style={{color:'var(--color-accent)',fontWeight:700,fontSize:isMobile?'1rem':'1.25rem'}}>270</div>
-                <div style={{color:'var(--color-text-secondary)',fontSize:'0.8rem'}}>Career Track Tags</div>
+                <div style={{color:'var(--color-text-muted)',fontSize:'0.8rem'}}>Career Track Tags</div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── Placement Hook ──────────────────────────────── */}
+      {/* ── Portfolio Hook ──────────────────────────────── */}
       <section style={{padding: isMobile ? '40px 16px' : '80px 24px', textAlign:'center'}}>
-        <h2 style={{fontSize: isMobile ? '1.5rem' : '2rem', fontWeight:700,color:'var(--color-text-primary)',
+        <h2 style={{fontSize: isMobile ? '1.5rem' : '2rem', fontWeight:700,color:'var(--color-text)',
           marginBottom:'12px'}}>
           Your next project.<br/>
           <span style={{background:'linear-gradient(135deg, #6366f1, #38bdf8)',
             WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',
             backgroundClip:'text'}}>Your next job.</span>
         </h2>
-        <p style={{color:'var(--color-text-secondary)',maxWidth:'560px',
+        <p style={{color:'var(--color-text-muted)',maxWidth:'560px',
           margin:'0 auto 48px',lineHeight:1.6,fontSize: isMobile ? '0.9rem' : undefined}}>
           Recruiters have seen 1000 todo apps and weather clones.
-          ProblemPool gives you real Indian startup problems — with an AI
+          ProblemPool gives you real-world startup problems — with an AI
           build plan, tech stack, and MVP roadmap — so you ship something
           that actually belongs in your resume.
         </p>
@@ -269,28 +269,28 @@ export default function Landing() {
           <div style={{background:'var(--color-bg-secondary)',border:'1px solid var(--color-border)',
             borderRadius:'12px',padding: isMobile ? '20px' : '32px 24px',textAlign:'left'}}>
             <div style={{fontSize:'2rem',marginBottom:'16px'}}>🎯</div>
-            <h3 style={{color:'var(--color-text-primary)',fontWeight:600,
+            <h3 style={{color:'var(--color-text)',fontWeight:600,
               marginBottom:'8px'}}>Pick a Real Problem</h3>
-            <p style={{color:'var(--color-text-secondary)',fontSize:'0.9rem',lineHeight:1.6}}>
-              104 problems from AgriTech to FinTech, written from real user
+            <p style={{color:'var(--color-text-muted)',fontSize:'0.9rem',lineHeight:1.6}}>
+              146 problems from AgriTech to FinTech, written from real user
               pain — not made up by professors.</p>
           </div>
           <div style={{background:'var(--color-bg-secondary)',border:'1px solid var(--color-border)',
             borderRadius:'12px',padding: isMobile ? '20px' : '32px 24px',textAlign:'left'}}>
             <div style={{fontSize:'2rem',marginBottom:'16px'}}>🤖</div>
-            <h3 style={{color:'var(--color-text-primary)',fontWeight:600,
+            <h3 style={{color:'var(--color-text)',fontWeight:600,
               marginBottom:'8px'}}>Get Your AI Build Plan</h3>
-            <p style={{color:'var(--color-text-secondary)',fontSize:'0.9rem',lineHeight:1.6}}>
+            <p style={{color:'var(--color-text-muted)',fontSize:'0.9rem',lineHeight:1.6}}>
               Tech stack, timeline, feature list, MVP scope. Everything you
               need to start building today.</p>
           </div>
           <div style={{background:'var(--color-bg-secondary)',border:'1px solid var(--color-border)',
             borderRadius:'12px',padding: isMobile ? '20px' : '32px 24px',textAlign:'left'}}>
             <div style={{fontSize:'2rem',marginBottom:'16px'}}>📄</div>
-            <h3 style={{color:'var(--color-text-primary)',fontWeight:600,
+            <h3 style={{color:'var(--color-text)',fontWeight:600,
               marginBottom:'8px'}}>Add It to Your Resume</h3>
-            <p style={{color:'var(--color-text-secondary)',fontSize:'0.9rem',lineHeight:1.6}}>
-              Stand out from the 1000 other students who built the same
+            <p style={{color:'var(--color-text-muted)',fontSize:'0.9rem',lineHeight:1.6}}>
+              Stand out from the thousands of students who built the same
               Amazon clone.</p>
           </div>
         </div>
@@ -308,7 +308,7 @@ export default function Landing() {
               Explore by Domain
             </h2>
             <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
-              Problems from every sector of the Indian market
+              Problems from every sector of the global market
             </p>
           </div>
 

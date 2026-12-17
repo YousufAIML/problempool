@@ -222,9 +222,9 @@ export default function Profile() {
         {!FREE_ACCESS_MODE && activeTab === 'unlocked' && (
           <div className="page-enter" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {unlocked.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--color-text-secondary)' }}>
+              <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--color-text-muted)' }}>
                 <div style={{ fontSize: '2rem', marginBottom: '12px' }}>🔓</div>
-                <p style={{ marginBottom: '8px', fontWeight: 500, color: 'var(--color-text-primary)' }}>
+                <p style={{ marginBottom: '8px', fontWeight: 500, color: 'var(--color-text)' }}>
                   No unlocked problems yet
                 </p>
                 <p style={{ fontSize: '0.9rem', marginBottom: '20px' }}>
@@ -291,7 +291,7 @@ export default function Profile() {
                         {tx.amount > 0 ? '+' : ''}{tx.amount}
                       </td>
                       <td style={{ padding: '0.75rem 1rem', fontSize: 'var(--text-xs)', color: 'var(--color-text-faint)' }}>
-                        {new Date(tx.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                        {new Date(tx.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
                       </td>
                     </tr>
                   ))}

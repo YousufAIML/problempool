@@ -24,21 +24,22 @@ ProblemPool is a platform where real people submit problems they've actually fac
 
 Every submission is AI-scored for feasibility and market fit before going live. You can unlock the full problem context and get an AI-generated build plan with a suggested tech stack and MVP scope — so you walk into a hackathon with a validated idea, not a guess.
 
-Built as a final-year BCA project. Fully deployed and production-ready.
+Built as a final-year student project. Fully deployed and production-ready.
 
 ---
 
 ## Features
 
-- **Browse** AI-validated problem statements across 9 Indian market domains
+- **Browse** AI-validated problem statements across 9 market domains
 - **Unlock** full problem details — context, who faces it, why it matters, feasibility score
 - **Generate** an AI build plan — tech stack suggestion, MVP scope, and timeline
 - **Submit** your own observed problems through a structured multi-step form
 - **Vote** "I face this too" to surface the most relevant problems
 - **Search** by concept, not just keywords (semantic search)
 - Google OAuth + email/password sign in
-- Credit-based access with 100 free credits on signup
-- One-time INR credit top-ups via Razorpay — no subscription
+- Free access mode by default (reading and AI build plans are free)
+- Credit-based access with 100 free credits on signup (behind `FREE_ACCESS_MODE`)
+- One-time credit top-ups via Razorpay — no subscription (behind `SHOW_BILLING_UI`)
 - Dark/light mode
 
 ---
@@ -69,13 +70,13 @@ New users get **100 free credits** on signup. Credits never expire.
 | Generate AI build plan | 15 credits |
 | Semantic search | 5 credits |
 
-**Optional top-up packs:**
+**Optional top-up packs (billing UI disabled by default):**
 
 | Pack | Credits | Price |
 |---|---|---|
-| ⚡ Basic | 100 | ₹49 |
-| 🚀 Standard | 300 | ₹99 |
-| 💎 Pro | 700 | ₹199 |
+| ⚡ Basic | 100 | 49 |
+| 🚀 Standard | 300 | 99 |
+| 💎 Pro | 700 | 199 |
 
 ---
 

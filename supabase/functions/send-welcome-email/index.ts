@@ -40,7 +40,7 @@ serve(async (req) => {
     </div>
     <div style="padding:2rem 2.5rem;">
       <h1 style="font-size:1.5rem;font-weight:800;color:#111827;margin:0 0 0.5rem;">Welcome, ${displayName}! 🎉</h1>
-      <p style="color:#6b7280;line-height:1.7;margin:0 0 1.5rem;">You've joined India's #1 problem statement platform. Your account comes loaded with <strong style="color:#0ea5e9;">100 free credits</strong> to get started.</p>
+      <p style="color:#6b7280;line-height:1.7;margin:0 0 1.5rem;">You've joined ProblemPool, the home for real-world problem statements and AI build plans. Your account comes loaded with <strong style="color:#0ea5e9;">100 free credits</strong> to get started.</p>
       <div style="background:#f8f9fb;border-radius:8px;padding:1.25rem;margin-bottom:1.5rem;">
         <h3 style="font-size:0.875rem;font-weight:700;color:#374151;margin:0 0 0.75rem;text-transform:uppercase;letter-spacing:0.05em;">What you can do with your credits</h3>
         <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;border-bottom:1px solid #e2e4e9;font-size:0.875rem;"><span style="color:#374151;">🔓 Unlock full problem details</span><span style="color:#0ea5e9;font-weight:600;">10 credits each</span></div>

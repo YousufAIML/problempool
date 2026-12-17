@@ -102,7 +102,7 @@ export default function PrivacyPolicy() {
             <Li>IP address and session timestamps</Li>
           </ul>
           <P><strong style={{ color: 'var(--color-text)' }}>d) Payment Information</strong></P>
-          <P>Payments are processed exclusively by Razorpay. We do not collect, store, or have access to your card number, UPI PIN, or any sensitive payment credentials. We only store the transaction ID and credit amount associated with your purchase.</P>
+          <P>Payments are processed exclusively by Razorpay. We do not collect, store, or have access to your card number, banking PIN, or any sensitive payment credentials. We only store the transaction ID and credit amount associated with your purchase.</P>
         </Section>
 
         <Section title="3. How We Use Your Information">
@@ -133,7 +133,7 @@ export default function PrivacyPolicy() {
             ProblemPool operates on a credit-based system. Credits are a non-monetary, non-transferable in-platform utility. You receive 100 free credits upon signup. Additional credits can be purchased via Razorpay at the rates displayed on the platform.
           </P>
           <P>
-            All payment transactions are processed by Razorpay Internet Technologies Pvt. Ltd. and are subject to Razorpay's privacy policy and terms. ProblemPool only receives a webhook confirmation of payment success and the associated credit amount to credit to your account.
+            All payment transactions are processed by Razorpay and are subject to Razorpay's privacy policy and terms. ProblemPool only receives a webhook confirmation of payment success and the associated credit amount to credit to your account.
           </P>
           <P>
             Credit balances, purchase history, and usage logs are stored securely in our Supabase-hosted database and are associated with your account.
@@ -153,7 +153,7 @@ export default function PrivacyPolicy() {
             <Li><strong style={{ color: 'var(--color-text)' }}>Vercel</strong> — Web hosting and CDN</Li>
           </ul>
           <P>
-            We may disclose your data if required by law, court order, or a regulatory authority under applicable Indian law.
+            We may disclose your data if required by law, court order, or a regulatory authority under applicable law.
           </P>
         </Section>
 
@@ -172,9 +172,9 @@ export default function PrivacyPolicy() {
           </P>
         </Section>
 
-        <Section title="9. Your Rights Under the Indian IT Act, 2000">
+        <Section title="9. Your Rights Under Applicable Data Protection Laws">
           <P>
-            Under the Information Technology Act, 2000 and the Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011 ("SPDI Rules"), you have the following rights:
+            Under applicable data protection and privacy laws in your jurisdiction, you have the following rights:
           </P>
           <ul style={{ margin: 0, paddingLeft: '0.25rem', listStyle: 'disc' }}>
             <Li><strong style={{ color: 'var(--color-text)' }}>Right to Access:</strong> You may request a summary of the personal data we hold about you.</Li>
@@ -183,7 +183,7 @@ export default function PrivacyPolicy() {
             <Li><strong style={{ color: 'var(--color-text)' }}>Right to Grievance Redressal:</strong> You may raise a grievance with our contact email, and we will respond within 30 days.</Li>
           </ul>
           <P>
-            ProblemPool complies with applicable Indian data protection laws and will update this policy as and when the Digital Personal Data Protection Act, 2023 (DPDPA) and associated rules come into full force.
+            ProblemPool complies with applicable data protection laws and will update this policy as regulations evolve.
           </P>
         </Section>
 

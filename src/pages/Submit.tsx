@@ -149,7 +149,7 @@ export default function Submit() {
             </div>
             <div>
               <label className="label" htmlFor="who">Who Faces This Problem? *</label>
-              <input id="who" className="input" required placeholder="e.g., Small shop owners in Tier 2 cities" value={form.who_faces_it} onChange={e => set('who_faces_it', e.target.value)} />
+              <input id="who" className="input" required placeholder="e.g., Small business owners in smaller cities" value={form.who_faces_it} onChange={e => set('who_faces_it', e.target.value)} />
             </div>
             <div>
               <label className="label" htmlFor="desc">Problem Description *</label>

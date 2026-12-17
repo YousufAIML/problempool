@@ -268,7 +268,7 @@ if (p.submitted_by) {
                 <User size={13} />
                 <span>Submitted by {problem.submitter?.full_name ?? 'Anonymous'}</span>
                 <span>·</span>
-                <span>{new Date(problem.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                <span>{new Date(problem.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
               </div>
             </div>
 
@@ -350,7 +350,7 @@ if (p.submitted_by) {
                     const planContent = getPlanForContext(aiBuildContent, buildContext)
                     const planHtml = markdownToHtml(planContent)
                     const title = escapeHtml(problem?.title ?? 'Build Plan')
-                    const contextLabel = buildContext.charAt(0).toUpperCase() + buildContext.slice(1)
+                    const contextLabel = buildContext === 'placement' ? 'Portfolio' : buildContext.charAt(0).toUpperCase() + buildContext.slice(1)
                     const html = `<!DOCTYPE html><html><head><title>${title} — ${contextLabel} Build Plan — ProblemPool</title><style>
 :root{--color-primary:#2563eb;--color-text:#111827;--color-text-muted:#6b7280;--color-border:#e5e7eb;--color-surface-2:#f3f4f6;--text-xs:0.78rem;--text-sm:0.9rem;--text-base:1rem}
 body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:2rem auto;padding:0 1rem;color:#111;line-height:1.7}
@@ -378,7 +378,7 @@ ${PLAN_MARKDOWN_CSS}
                   border: '1px solid var(--color-border)'
                 }}>
                   {[
-                    { key: 'placement', label: '🎯 Placement', desc: 'Impress recruiters' },
+                    { key: 'placement', label: '🎯 Portfolio', desc: 'Impress recruiters' },
                     { key: 'hackathon', label: '⚡ Hackathon', desc: '24hr sprint' },
                     { key: 'startup',   label: '🚀 Startup',   desc: 'Launch & validate' },
                   ].map(({ key, label, desc }) => (

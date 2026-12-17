@@ -93,7 +93,7 @@ export default function TermsOfService() {
           <ul style={{ margin: 0, paddingLeft: '0.25rem', listStyle: 'disc' }}>
             <Li>You must be at least 18 years of age; or</Li>
             <Li>If you are a minor (under 18), you must have the explicit consent and active supervision of a parent or legal guardian who agrees to these Terms on your behalf.</Li>
-            <Li>You must have the legal capacity to enter into binding agreements under the laws of India.</Li>
+            <Li>You must have the legal capacity to enter into binding agreements under applicable law.</Li>
             <Li>You must not be barred from using online services under applicable law.</Li>
           </ul>
           <P>
@@ -125,7 +125,7 @@ export default function TermsOfService() {
 
         <Section title="5. Payments & No-Refund Policy">
           <P>
-            All credit purchases are processed by Razorpay Internet Technologies Pvt. Ltd. and are subject to their payment terms. By making a purchase, you authorise the charge to your selected payment method.
+            All credit purchases are processed by Razorpay and are subject to their payment terms. By making a purchase, you authorise the charge to your selected payment method.
           </P>
           <P>
             <strong style={{ color: 'var(--color-text)' }}>All credit purchases are final and non-refundable.</strong> Once credits are added to your account following a successful payment, no refunds will be issued, regardless of whether the credits have been used. This policy applies to all paid plans.
@@ -185,7 +185,7 @@ export default function TermsOfService() {
             <Li>Use automated bots or scripts to interact with the platform</Li>
             <Li>Circumvent the credit system through exploits, chargebacks, or fraudulent means</Li>
             <Li>Harass, impersonate, or harm other users</Li>
-            <Li>Violate any applicable law, including Indian IT laws and intellectual property laws</Li>
+            <Li>Violate any applicable law, including IT, data protection, and intellectual property laws</Li>
           </ul>
           <P>
             Violation of these prohibitions may result in immediate account suspension or termination without notice or refund.
@@ -224,7 +224,7 @@ export default function TermsOfService() {
 
         <Section title="14. Governing Law & Dispute Resolution">
           <P>
-            These Terms are governed by and construed in accordance with the laws of India, without regard to conflict-of-law principles. Any dispute arising from or relating to these Terms or your use of ProblemPool shall be subject to the exclusive jurisdiction of the courts of India.
+            These Terms are governed by and construed in accordance with applicable laws, without regard to conflict-of-law principles. Any dispute arising from or relating to these Terms or your use of ProblemPool shall be subject to the exclusive jurisdiction of the competent courts at the operator's principal place of business.
           </P>
           <P>
             We encourage you to contact us first to resolve any dispute informally before initiating formal proceedings.

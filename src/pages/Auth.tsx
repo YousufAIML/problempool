@@ -126,7 +126,7 @@ export default function Auth() {
                 ProblemPool
               </h2>
               <p style={{ opacity: 0.85, fontSize: '0.95rem', lineHeight: 1.6, maxWidth: '26ch', margin: '0 auto' }}>
-                India's #1 platform for real problem statements. Find, validate, and build.
+                Real-world problems, AI build plans, and everything you need to build something that matters.
               </p>
 
               {/* Feature bullets */}
@@ -135,7 +135,7 @@ export default function Auth() {
                   '🎯 AI-validated problem statements',
                   '⚡ 100 free credits on signup',
                   '🚀 Get AI build plans instantly',
-                  '🇮🇳 Built for Indian founders',
+                  '🌍 Built for builders everywhere',
                 ].map((feat) => (
                   <div key={feat} style={{
                     display: 'flex', alignItems: 'center', gap: '0.75rem',
