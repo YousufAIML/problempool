@@ -3,6 +3,7 @@ import { Sun, Moon, Zap, LogOut, User, LayoutGrid, Send, Shield } from 'lucide-r
 import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { useTheme } from '../lib/theme'
+import { SHOW_BILLING_UI } from '../config/features'
 
 /* ── Admin emails — add yours here ───────────────────────── */
 const ADMIN_EMAILS = [
@@ -123,7 +124,7 @@ export default function Navbar() {
             )}
 
             {/* Credits chip */}
-            {user && (
+            {SHOW_BILLING_UI && user && (
               <Link to="/profile" style={{ textDecoration: 'none' }}>
                 <div
                   className={isLowCredits ? 'credits-chip-low' : ''}

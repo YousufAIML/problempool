@@ -6,6 +6,9 @@ import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
 import type { Problem, CreditTransaction } from '../types'
 import { CREDIT_PACKS } from '../types'
+import { FREE_ACCESS_MODE, SHOW_BILLING_UI } from '../config/features'
+
+type ProfileTab = 'submitted' | 'unlocked' | 'credits' | 'buy'
 
 declare global { interface Window { Razorpay: new (opts: RazorpayOptions) => { open(): void }; } }
 interface RazorpayOptions { key: string; amount: number; currency: string; name: string; description: string; order_id: string; handler: (resp: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => void; modal?: { ondismiss?: () => void }; prefill?: { email?: string; name?: string }; theme?: { color?: string } }
@@ -19,7 +22,7 @@ export default function Profile() {
   const [digestOpt, setDigestOpt] = useState(false)
   const [digestLoading, setDigestLoading] = useState(false)
   const [payLoading, setPayLoading] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<'submitted' | 'unlocked' | 'credits' | 'buy'>('submitted')
+  const [activeTab, setActiveTab] = useState<ProfileTab>('submitted')
   const navigate = useNavigate()
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768)
 
@@ -133,6 +136,15 @@ export default function Profile() {
   const diffStyle = (d: string) => ({ Easy: 'badge-easy', Medium: 'badge-medium', Hard: 'badge-hard' }[d] ?? 'badge-neutral')
   const statusStyle = (approved: boolean) => approved ? 'badge-easy' : 'badge-neutral'
 
+  const tabs: [ProfileTab, string, number][] = [
+    ['submitted', 'My Submissions', submitted.length],
+    ...(!FREE_ACCESS_MODE ? [['unlocked', 'Unlocked', unlocked.length] as [ProfileTab, string, number]] : []),
+    ...(SHOW_BILLING_UI ? [
+      ['credits', 'Credit History', transactions.length] as [ProfileTab, string, number],
+      ['buy', 'Buy Credits', CREDIT_PACKS.length] as [ProfileTab, string, number],
+    ] : []),
+  ]
+
   return (
     <div className="page-enter" style={{ padding: 'clamp(1.5rem, 4vw, 3rem) 0' }}>
       <div className="container" style={{ maxWidth: 900 }}>
@@ -147,12 +159,14 @@ export default function Profile() {
             </h1>
             <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>{user?.email}</p>
           </div>
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: isMobile ? '2rem' : 'clamp(2rem, 5vw, 2.75rem)', fontWeight: 800, color: 'var(--color-primary)', letterSpacing: '-0.03em', lineHeight: 1 }}>{credits}</div>
-            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', justifyContent: 'center', marginTop: '0.25rem' }}>
-              <Zap size={12} fill="currentColor" style={{ color: 'var(--color-primary)' }} /> credits
+          {SHOW_BILLING_UI && (
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: isMobile ? '2rem' : 'clamp(2rem, 5vw, 2.75rem)', fontWeight: 800, color: 'var(--color-primary)', letterSpacing: '-0.03em', lineHeight: 1 }}>{credits}</div>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', justifyContent: 'center', marginTop: '0.25rem' }}>
+                <Zap size={12} fill="currentColor" style={{ color: 'var(--color-primary)' }} /> credits
+              </div>
             </div>
-          </div>
+          )}
           <div>
             <button onClick={handleDigestToggle} disabled={digestLoading} className={`btn ${digestOpt ? 'btn-primary' : 'btn-secondary'} btn-sm`}>
               {digestLoading ? <span className="spinner" style={{ width: 13, height: 13 }} /> : digestOpt ? <Bell size={13} /> : <BellOff size={13} />}
@@ -164,7 +178,7 @@ export default function Profile() {
 
         {/* Tabs */}
         <div style={{ display: 'flex', gap: '0.25rem', marginBottom: '1rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-          {([['submitted', 'My Submissions', submitted.length], ['unlocked', 'Unlocked', unlocked.length], ['credits', 'Credit History', transactions.length], ['buy', 'Buy Credits', CREDIT_PACKS.length]] as const).map(([tab, label, count]) => (
+          {tabs.map(([tab, label, count]) => (
             <button key={tab} onClick={() => setActiveTab(tab)}
               className={`btn btn-sm ${activeTab === tab ? 'btn-primary' : 'btn-ghost'}`}
               style={{ whiteSpace: 'nowrap', fontSize: isMobile ? '0.85rem' : undefined, flexShrink: 0 }}>
@@ -205,7 +219,7 @@ export default function Profile() {
         )}
 
         {/* Unlocked problems */}
-        {activeTab === 'unlocked' && (
+        {!FREE_ACCESS_MODE && activeTab === 'unlocked' && (
           <div className="page-enter" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {unlocked.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--color-text-secondary)' }}>
@@ -256,7 +270,7 @@ export default function Profile() {
         )}
 
         {/* Credit history */}
-        {activeTab === 'credits' && (
+        {SHOW_BILLING_UI && activeTab === 'credits' && (
           <div className="page-enter card" style={{ overflow: 'hidden' }}>
             {transactions.length === 0 ? (
               <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>No transactions yet.</div>
@@ -288,7 +302,7 @@ export default function Profile() {
         )}
 
         {/* Buy Credits */}
-        {activeTab === 'buy' && (
+        {SHOW_BILLING_UI && activeTab === 'buy' && (
           <div className="page-enter">
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: '0.875rem' }}>
               {CREDIT_PACKS.map(pack => (

@@ -103,31 +103,61 @@ serve(async (req) => {
 
     // ── ACTION: ai_build ──────────────────────────────────────────────────────
     if (action === 'ai_build') {
-      // 1. Gate check — must have unlocked the problem first
-      const { data: isUnlocked } = await supabase
-        .from('unlocked_problems')
-        .select('problem_id')
-        .eq('user_id', user_id)
-        .eq('problem_id', problem_id)
-        .maybeSingle()
+      // Free beta flag — defaults to ON. Set FREE_MODE=false in Supabase secrets
+      // to re-enable credit gating + deduction in one line.
+      const FREE_MODE = Deno.env.get('FREE_MODE') !== 'false'
 
-      if (!isUnlocked) {
-        return json({ message: 'You must unlock this problem before generating a build plan.' }, 403)
+      // 1. Gate check — must have unlocked the problem first (paid mode only)
+      if (!FREE_MODE) {
+        const { data: isUnlocked } = await supabase
+          .from('unlocked_problems')
+          .select('problem_id')
+          .eq('user_id', user_id)
+          .eq('problem_id', problem_id)
+          .maybeSingle()
+
+        if (!isUnlocked) {
+          return json({ message: 'You must unlock this problem before generating a build plan.' }, 403)
+        }
       }
 
-      // 2. Idempotency check — has THIS user already paid for this problem?
-      const { data: existingTx } = await supabase
-        .from('credit_transactions')
-        .select('id')
-        .eq('user_id', user_id)
-        .eq('reason', `AI Build Panel: ${problem_id}`)
-        .maybeSingle()
+      // 2. Idempotency check — has THIS user already paid for this problem? (paid mode only)
+      let alreadyPurchased = false
+      if (!FREE_MODE) {
+        const { data: existingTx } = await supabase
+          .from('credit_transactions')
+          .select('id')
+          .eq('user_id', user_id)
+          .eq('reason', `AI Build Panel: ${problem_id}`)
+          .maybeSingle()
 
-      const alreadyPurchased = !!existingTx
+        alreadyPurchased = !!existingTx
 
-      // 3. If already purchased by THIS user — serve from cache (they paid before)
-      //    This is the ONLY case where we serve free — same user, already paid
-      if (alreadyPurchased) {
+        // 3. If already purchased by THIS user — serve from cache (they paid before)
+        //    This is the ONLY case where we serve free — same user, already paid
+        if (alreadyPurchased) {
+          const { data: cachedPlan } = await supabase
+            .from('build_plan_cache')
+            .select('generated_plan')
+            .eq('problem_id', problem_id)
+            .maybeSingle()
+
+          if (cachedPlan?.generated_plan) {
+            console.log(`✅ User ${user_id} already purchased — serving from cache`)
+            return json({
+              success: true,
+              content: cachedPlan.generated_plan,
+              credits_deducted: false,
+              from_cache: true,
+            })
+          }
+          // Cache missing but user already paid — fall through to regenerate
+          console.log(`⚠️ Cache miss for already-purchased plan — regenerating`)
+        }
+      }
+
+      // 3b. Free mode — serve cached plan immediately, no credits touched
+      if (FREE_MODE) {
         const { data: cachedPlan } = await supabase
           .from('build_plan_cache')
           .select('generated_plan')
@@ -135,7 +165,7 @@ serve(async (req) => {
           .maybeSingle()
 
         if (cachedPlan?.generated_plan) {
-          console.log(`✅ User ${user_id} already purchased — serving from cache`)
+          console.log(`✅ Free mode — serving cached plan for ${problem_id}`)
           return json({
             success: true,
             content: cachedPlan.generated_plan,
@@ -143,12 +173,11 @@ serve(async (req) => {
             from_cache: true,
           })
         }
-        // Cache missing but user already paid — fall through to regenerate
-        console.log(`⚠️ Cache miss for already-purchased plan — regenerating`)
       }
 
-      // 4. Deduct credits (only if first time purchase)
-      if (!alreadyPurchased) {
+      // 4. Deduct credits (paid mode only, first time purchase)
+      let creditsDeducted = false
+      if (!FREE_MODE && !alreadyPurchased) {
         const { error: deductErr } = await supabase.rpc('deduct_credits', {
           p_user_id: user_id,
           p_amount: AI_BUILD_COST,
@@ -162,24 +191,27 @@ serve(async (req) => {
             : 'Failed to deduct credits — please try again'
           return json({ message: msg }, 400)
         }
+        creditsDeducted = true
       }
 
-      // 5. Check cache AFTER credit deduction — saves Groq call if plan exists
+      // 5. Check cache AFTER credit deduction — saves Groq call if plan exists (paid mode)
       //    New user pays credits, but gets cached plan instantly (no Groq needed)
-      const { data: cachedPlan } = await supabase
-        .from('build_plan_cache')
-        .select('generated_plan')
-        .eq('problem_id', problem_id)
-        .maybeSingle()
+      if (!FREE_MODE) {
+        const { data: cachedPlan } = await supabase
+          .from('build_plan_cache')
+          .select('generated_plan')
+          .eq('problem_id', problem_id)
+          .maybeSingle()
 
-      if (cachedPlan?.generated_plan) {
-        console.log(`✅ Serving cached plan to new user after credit deduction`)
-        return json({
-          success: true,
-          content: cachedPlan.generated_plan,
-          credits_deducted: !alreadyPurchased,
-          from_cache: true,
-        })
+        if (cachedPlan?.generated_plan) {
+          console.log(`✅ Serving cached plan to new user after credit deduction`)
+          return json({
+            success: true,
+            content: cachedPlan.generated_plan,
+            credits_deducted: creditsDeducted,
+            from_cache: true,
+          })
+        }
       }
 
       // 6. Fetch career tracks for this problem
@@ -198,7 +230,7 @@ serve(async (req) => {
       const GROQ_KEY = Deno.env.get('GROQ_API_KEY')
       if (!GROQ_KEY) {
         console.error('GROQ_API_KEY secret is not set in this Edge Function!')
-        if (!alreadyPurchased) await refundCredits(supabase, user_id, AI_BUILD_COST, problem_id)
+        if (!FREE_MODE && creditsDeducted) await refundCredits(supabase, user_id, AI_BUILD_COST, problem_id)
         return json({ message: 'AI service not configured — credits refunded' }, 503)
       }
       console.log(`GROQ_API_KEY present, length=${GROQ_KEY.length}, trying ${GROQ_MODELS.length} models`)
@@ -252,7 +284,7 @@ serve(async (req) => {
 
       // 8. All models failed
       if (!content) {
-        if (!alreadyPurchased) await refundCredits(supabase, user_id, AI_BUILD_COST, problem_id)
+        if (!FREE_MODE && creditsDeducted) await refundCredits(supabase, user_id, AI_BUILD_COST, problem_id)
         return json({ message: 'AI service unavailable — credits refunded. Please try again later.' }, 503)
       }
 
@@ -276,7 +308,7 @@ serve(async (req) => {
       return json({
         success: true,
         content,
-        credits_deducted: !alreadyPurchased,
+        credits_deducted: creditsDeducted,
       })
     }
 

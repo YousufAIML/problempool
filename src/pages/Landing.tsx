@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import DomainCard from '../components/DomainCard'
 import type { Domain, Problem } from '../types'
 import { CREDIT_PACKS } from '../types'
+import { SHOW_BILLING_UI } from '../config/features'
 
 /* ── Domain image mapping ──────────────────────────────── */
 const DOMAIN_IMAGES: Record<string, string> = {
@@ -203,9 +204,15 @@ export default function Landing() {
               <Link to="/problems" className="btn btn-primary btn-lg" style={{ background: 'linear-gradient(135deg, #6366f1, #38bdf8)', width: isMobile ? '100%' : undefined, justifyContent: 'center' }}>
                 Browse Problems <ArrowRight size={18} />
               </Link>
-              <Link to="/auth" className="btn btn-secondary btn-lg" style={{ width: isMobile ? '100%' : undefined, justifyContent: 'center' }}>
-                Get 100 Free Credits
-              </Link>
+              {SHOW_BILLING_UI ? (
+                <Link to="/auth" className="btn btn-secondary btn-lg" style={{ width: isMobile ? '100%' : undefined, justifyContent: 'center' }}>
+                  Get 100 Free Credits
+                </Link>
+              ) : (
+                <Link to="/submit" className="btn btn-secondary btn-lg" style={{ width: isMobile ? '100%' : undefined, justifyContent: 'center' }}>
+                  Submit a Problem
+                </Link>
+              )}
             </div>
             
             {/* ── Stat bar ─────────────────────── */}
@@ -386,6 +393,7 @@ export default function Landing() {
       </section>
 
       {/* ── Pricing ─────────────────────────────────────── */}
+      {SHOW_BILLING_UI && (
       <section style={{ padding: 'clamp(3rem, 6vw, 5rem) 0' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
@@ -484,6 +492,7 @@ export default function Landing() {
           </div>
         </div>
       </section>
+      )}
     </div>
   )
 }

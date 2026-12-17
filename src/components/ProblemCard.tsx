@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Lock, Star, Heart, Unlock } from 'lucide-react'
 import type { Problem } from '../types'
 import { useAuth } from '../lib/auth'
+import { FREE_ACCESS_MODE } from '../config/features'
 
 interface ProblemCardProps {
   problem: Problem
@@ -11,8 +12,8 @@ interface ProblemCardProps {
 
 export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCardProps) {
   const { user } = useAuth()
-  const isLocked = user && !problem.is_unlocked
-  const notLoggedIn = !user
+  const isLocked = !FREE_ACCESS_MODE && !!user && !problem.is_unlocked
+  const notLoggedIn = !FREE_ACCESS_MODE && !user
 
   return (
     <article className="card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -36,7 +37,9 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
             {problem.title}
           </h3>
         </Link>
-        {(isLocked || notLoggedIn) ? <Lock size={14} style={{ color: 'var(--color-text-faint)', flexShrink: 0 }} /> : <Unlock size={14} style={{ color: 'var(--color-success)', flexShrink: 0 }} />}
+        {!FREE_ACCESS_MODE && ((isLocked || notLoggedIn)
+          ? <Lock size={14} style={{ color: 'var(--color-text-faint)', flexShrink: 0 }} />
+          : <Unlock size={14} style={{ color: 'var(--color-success)', flexShrink: 0 }} />)}
       </div>
 
       {/* Badges */}
@@ -87,13 +90,32 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
       <div className="watermark-container" style={{ flex: 1, overflow: 'hidden', maxHeight: '7rem', minHeight: '4rem' }}>
         <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', lineHeight: 1.6,
           display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
-          className={isLocked || notLoggedIn ? 'blur-lock' : ''}>
+          className={(isLocked || notLoggedIn) ? 'blur-lock' : undefined}>
           {problem.description}
         </p>
       </div>
 
+      {/* Free reading CTA */}
+      {FREE_ACCESS_MODE && (
+        <Link
+          to={`/problems/${problem.id}`}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            fontSize: 'var(--text-xs)',
+            fontWeight: 600,
+            color: 'var(--color-primary)',
+            textDecoration: 'none',
+            marginTop: '0.25rem',
+          }}
+        >
+          Read Problem →
+        </Link>
+      )}
+
       {/* Unlock CTA */}
-      {isLocked && onUnlock && (
+      {!FREE_ACCESS_MODE && isLocked && onUnlock && (
         <button
           onClick={() => onUnlock(problem.id)}
           disabled={unlocking}
@@ -104,7 +126,7 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
           Unlock — 10 credits
         </button>
       )}
-      {notLoggedIn && (
+      {!FREE_ACCESS_MODE && notLoggedIn && (
         <Link to="/auth" className="btn btn-secondary btn-sm" style={{ textAlign: 'center', marginTop: '0.25rem' }}>
           <Lock size={14} /> Sign in to unlock
         </Link>

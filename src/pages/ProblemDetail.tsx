@@ -8,11 +8,13 @@ import ProblemCard from '../components/ProblemCard'
 import SkeletonCard from '../components/SkeletonCard'
 import type { Problem } from '../types'
 import { CREDIT_COSTS } from '../types'
+import { FREE_ACCESS_MODE } from '../config/features'
 
-// Public fields only — never includes description or who_faces_it
 interface PublicProblem {
   id: string
   title: string
+  description: string
+  who_faces_it: string
   domain_id: string
   domain?: { id: string; name: string; icon: string; color: string; slug: string; description: string; created_at: string }
   difficulty: string
@@ -25,19 +27,12 @@ interface PublicProblem {
   submitter?: { full_name: string | null; avatar_url: string | null } | null
 }
 
-// Gated fields — only fetched after server confirms unlock
-interface GatedContent {
-  description: string
-  who_faces_it: string
-}
-
 export default function ProblemDetail() {
   const { id } = useParams<{ id: string }>()
   const { user, credits, refreshCredits } = useAuth()
   const { toast } = useToast()
 
   const [problem, setProblem] = useState<PublicProblem | null>(null)
-  const [gated, setGated] = useState<GatedContent | null>(null)
   const [related, setRelated] = useState<Problem[]>([])
   const [loading, setLoading] = useState(true)
   const [relatable, setRelatable] = useState(false)
@@ -60,22 +55,12 @@ export default function ProblemDetail() {
     return () => window.removeEventListener('resize', handler)
   }, [])
 
-  const fetchGatedContent = async (problemId: string) => {
-    const { data } = await supabase
-      .from('unlocked_problem_content')
-      .select('description, who_faces_it')
-      .eq('id', problemId)
-      .maybeSingle()
-    if (data) setGated(data as GatedContent)
-  }
-
   useEffect(() => {
     if (!id) return
     const load = async () => {
       // Reset all stale state before loading new problem
       setLoading(true)
       setIsUnlocked(false)
-      setGated(null)
       setAiBuildVisible(false)
       setAiBuildContent('')
       setAiBuildUsed(false)
@@ -84,11 +69,11 @@ export default function ProblemDetail() {
       setProblem(null)
       setRelated([])
 
-      // Fetch public fields + submitter name
+      // Fetch full problem content directly (readable by everyone, including logged-out visitors)
       const { data: p } = await supabase
   .from('problems')
   .select(`
-    id, title, domain_id, domain:domains(*),
+    id, title, description, who_faces_it, domain_id, domain:domains(*),
     difficulty, feasibility, ai_score,
     submitted_by, is_approved, created_at,
     relatables(count)
@@ -110,23 +95,30 @@ if (p.submitted_by) {
 }
 
       if (user) {
-        const [{ data: unlocked }, { data: rel }] = await Promise.all([
-          supabase.from('unlocked_problems').select('problem_id').eq('user_id', user.id).eq('problem_id', id).maybeSingle(),
-          supabase.from('relatables').select('id').eq('user_id', user.id).eq('problem_id', id).maybeSingle(),
-        ])
-        const alreadyUnlocked = !!unlocked
-        setIsUnlocked(alreadyUnlocked)
-        setRelatable(!!rel)
+        if (FREE_ACCESS_MODE) {
+          const { data: rel } = await supabase
+            .from('relatables')
+            .select('id')
+            .eq('user_id', user.id)
+            .eq('problem_id', id)
+            .maybeSingle()
+          setRelatable(!!rel)
+        } else {
+          const [{ data: unlocked }, { data: rel }] = await Promise.all([
+            supabase.from('unlocked_problems').select('problem_id').eq('user_id', user.id).eq('problem_id', id).maybeSingle(),
+            supabase.from('relatables').select('id').eq('user_id', user.id).eq('problem_id', id).maybeSingle(),
+          ])
+          setIsUnlocked(!!unlocked)
+          setRelatable(!!rel)
 
-        if (alreadyUnlocked) await fetchGatedContent(id)
-
-        const { data: tx } = await supabase
-          .from('credit_transactions')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('reason', `AI Build Panel: ${id}`)
-          .maybeSingle()
-        setAiBuildUsed(!!tx)
+          const { data: tx } = await supabase
+            .from('credit_transactions')
+            .select('id')
+            .eq('user_id', user.id)
+            .eq('reason', `AI Build Panel: ${id}`)
+            .maybeSingle()
+          setAiBuildUsed(!!tx)
+        }
       }
 
       setProblem({ ...p, submitter: { full_name: submitterName, avatar_url: null } } as unknown as PublicProblem)
@@ -161,7 +153,7 @@ if (p.submitted_by) {
   }
 
   const handleUnlock = async () => {
-    if (!user || !problem) return
+    if (FREE_ACCESS_MODE || !user || !problem) return
     if (credits < CREDIT_COSTS.UNLOCK_PROBLEM) { toast('error', `Need ${CREDIT_COSTS.UNLOCK_PROBLEM} credits to unlock.`); return }
     setUnlocking(true)
     const { data, error } = await callEdgeFunction<{ success: boolean; already_unlocked?: boolean }>(
@@ -173,15 +165,14 @@ if (p.submitted_by) {
     } else if (data?.success) {
       await refreshCredits()
       setIsUnlocked(true)
-      await fetchGatedContent(problem.id)
       toast('success', 'Problem unlocked!')
     }
     setUnlocking(false)
   }
 
   const handleAIBuild = async () => {
-    if (!user || !problem || !gated) return
-    if (!aiBuildUsed && credits < CREDIT_COSTS.AI_BUILD_PANEL) {
+    if (!user || !problem) return
+    if (!FREE_ACCESS_MODE && !aiBuildUsed && credits < CREDIT_COSTS.AI_BUILD_PANEL) {
       toast('error', `Need ${CREDIT_COSTS.AI_BUILD_PANEL} credits for AI Build Panel.`)
       return
     }
@@ -193,7 +184,7 @@ if (p.submitted_by) {
       {
         action: 'ai_build',
         problem_id: problem.id,
-        problem: { title: problem.title, description: gated.description, who_faces_it: gated.who_faces_it },
+        problem: { title: problem.title, description: problem.description, who_faces_it: problem.who_faces_it },
       }
     )
     if (error) {
@@ -249,8 +240,9 @@ if (p.submitted_by) {
     </div>
   )
 
-  const locked = !isUnlocked && !!user
-  const notLoggedIn = !user
+  const locked = !FREE_ACCESS_MODE && !isUnlocked && !!user
+  const notLoggedIn = !FREE_ACCESS_MODE && !user
+  const contentVisible = FREE_ACCESS_MODE || isUnlocked
 
   return (
     <div className="page-enter" style={{ padding: 'clamp(1rem, 4vw, 3rem) 0' }}>
@@ -281,9 +273,9 @@ if (p.submitted_by) {
 
             <div style={{ marginBottom: '1.25rem' }}>
               <h2 style={{ fontSize: 'var(--text-sm)', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--color-text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Who Faces This</h2>
-              {gated ? (
+              {contentVisible ? (
                 <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)', lineHeight: 1.7 }}>
-                  {gated.who_faces_it}
+                  {problem.who_faces_it}
                 </p>
               ) : (
                 <div style={{ height: '3rem', background: 'var(--color-surface-2)', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -295,21 +287,10 @@ if (p.submitted_by) {
 
             <div style={{ marginBottom: '1.5rem' }}>
               <h2 style={{ fontSize: 'var(--text-sm)', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--color-text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Problem Description</h2>
-              {gated ? (
-                <div className="watermark-container">
-                  {user && (
-                    <div className="watermark">
-                      {Array.from({ length: 6 }).map((_, i) => (
-                        <div key={i} className="watermark-text" style={{ top: `${i * 18 - 20}%` }}>
-                          {user.email} · ProblemPool &nbsp;&nbsp;&nbsp; {user.email} · ProblemPool &nbsp;&nbsp;&nbsp; {user.email} · ProblemPool
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)', lineHeight: 1.75, position: 'relative', zIndex: 2 }}>
-                    {gated.description}
-                  </p>
-                </div>
+              {contentVisible ? (
+                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)', lineHeight: 1.75 }}>
+                  {problem.description}
+                </p>
               ) : (
                 <div style={{ height: '6rem', background: 'var(--color-surface-2)', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Lock size={14} style={{ color: 'var(--color-text-faint)', marginRight: '0.4rem' }} />
@@ -318,7 +299,7 @@ if (p.submitted_by) {
               )}
             </div>
 
-            {(locked || notLoggedIn) && (
+            {!FREE_ACCESS_MODE && (locked || notLoggedIn) && (
               <div style={{ padding: '1.25rem', background: 'rgba(14,165,233,0.06)', border: '1px solid rgba(14,165,233,0.15)', borderRadius: 'var(--radius-lg)', marginBottom: '1.5rem', textAlign: 'center' }}>
                 <Lock size={24} style={{ color: 'var(--color-primary)', margin: '0 auto 0.5rem' }} />
                 <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)', marginBottom: '0.875rem' }}>
@@ -342,10 +323,12 @@ if (p.submitted_by) {
                 Relatable ({relatableCount})
               </button>
 
-              {isUnlocked && (
+              {user && contentVisible && (
                 <button onClick={handleAIBuild} disabled={aiBuildLoading} className="btn btn-secondary">
                   {aiBuildLoading ? <span className="spinner" style={{ width: 14, height: 14 }} /> : <Cpu size={14} />}
-                  {aiBuildUsed ? 'View Build Plan' : `AI Build Plan — ${CREDIT_COSTS.AI_BUILD_PANEL} credits`}
+                  {FREE_ACCESS_MODE
+                    ? 'Generate AI Build Plan'
+                    : aiBuildUsed ? 'View Build Plan' : `AI Build Plan — ${CREDIT_COSTS.AI_BUILD_PANEL} credits`}
                 </button>
               )}
             </div>

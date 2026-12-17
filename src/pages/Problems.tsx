@@ -8,6 +8,7 @@ import ProblemCard from '../components/ProblemCard'
 import SkeletonCard from '../components/SkeletonCard'
 import type { Problem, Domain, Difficulty } from '../types'
 import { CREDIT_COSTS } from '../types'
+import { FREE_ACCESS_MODE } from '../config/features'
 
 export default function Problems() {
   const { user, credits, refreshCredits } = useAuth()
@@ -49,9 +50,9 @@ export default function Problems() {
 
     if (!data) { setLoading(false); return }
 
-    // If user is logged in, check which problems they've unlocked
+    // If user is logged in, check which problems they've unlocked (paid mode only)
     let unlockedIds = new Set<string>()
-    if (user) {
+    if (user && !FREE_ACCESS_MODE) {
       const { data: unlocked } = await supabase
         .from('unlocked_problems')
         .select('problem_id')
@@ -62,7 +63,7 @@ export default function Problems() {
     setProblems(data.map((p: Problem & { relatables: { count: number }[] }) => ({
       ...p,
       relatable_count: p.relatables?.[0]?.count ?? 0,
-      is_unlocked: unlockedIds.has(p.id),
+      is_unlocked: FREE_ACCESS_MODE ? true : unlockedIds.has(p.id),
     })))
     setLoading(false)
   }, [user, domainFilter, difficultyFilter, searchQ, domains])
@@ -76,6 +77,7 @@ export default function Problems() {
   }, [fetchProblems, domains.length, domainFilter])
 
   const handleUnlock = async (problemId: string) => {
+    if (FREE_ACCESS_MODE) return
     if (!user) return
     if (credits < CREDIT_COSTS.UNLOCK_PROBLEM) {
       toast('error', `Not enough credits. You need ${CREDIT_COSTS.UNLOCK_PROBLEM} credits.`)
@@ -185,7 +187,12 @@ export default function Problems() {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', gap: '1rem' }}>
             {problems.map(p => (
-              <ProblemCard key={p.id} problem={p} onUnlock={handleUnlock} unlocking={unlocking === p.id} />
+              <ProblemCard
+                key={p.id}
+                problem={p}
+                onUnlock={FREE_ACCESS_MODE ? undefined : handleUnlock}
+                unlocking={unlocking === p.id}
+              />
             ))}
           </div>
         )}
