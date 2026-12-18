@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="ProblemPool — real-world problem statements and AI build plans for builders">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#060A13"/>
+      <stop offset="55%" stop-color="#08101E"/>
+      <stop offset="100%" stop-color="#0B1424"/>
+    </linearGradient>
+
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22D3EE">
+        <animate attributeName="stop-color" values="#22D3EE;#38BDF8;#6366F1;#22D3EE" dur="9s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="32%" stop-color="#38BDF8">
+        <animate attributeName="stop-color" values="#38BDF8;#6366F1;#A78BFA;#38BDF8" dur="9s" begin="-2s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="66%" stop-color="#6366F1">
+        <animate attributeName="stop-color" values="#6366F1;#A78BFA;#22D3EE;#6366F1" dur="9s" begin="-4s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="100%" stop-color="#A78BFA">
+        <animate attributeName="stop-color" values="#A78BFA;#22D3EE;#38BDF8;#A78BFA" dur="9s" begin="-6s" repeatCount="indefinite"/>
+      </stop>
+    </linearGradient>
+
+    <radialGradient id="orbCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#22D3EE" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbIndigo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#6366F1" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbViolet" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#8B5CF6" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.38"/>
+      <stop offset="60%" stop-color="#22D3EE" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0C1322" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shimmer" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#A5F3FC" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="#C7D2FE" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.2" fill="#3B5A86" opacity="0.55"/>
+    </pattern>
+    <radialGradient id="dotFade" cx="50%" cy="45%" r="68%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="70%" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="dotMask">
+      <rect width="1280" height="420" fill="url(#dotFade)"/>
+    </mask>
+
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="0" stdDeviation="12" flood-color="#6366F1" flood-opacity="0.35"/>
+    </filter>
+
+    <clipPath id="frame">
+      <rect width="1280" height="420" rx="28"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1280" height="420" rx="28" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="1278.5" height="418.5" rx="27.25" fill="none" stroke="#1E2D47" stroke-width="1.5"/>
+
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="420" fill="url(#dots)" mask="url(#dotMask)" opacity="0.7"/>
+
+    <g opacity="0.9">
+      <ellipse cx="190" cy="70" rx="320" ry="210" fill="url(#orbCyan)"/>
+      <animateTransform attributeName="transform" type="translate" values="0 0; 55 18; 0 0" dur="14s" repeatCount="indefinite"/>
+    </g>
+    <g opacity="0.95">
+      <ellipse cx="1100" cy="55" rx="360" ry="230" fill="url(#orbIndigo)"/>
+      <animateTransform attributeName="transform" type="translate" values="0 0; -60 24; 0 0" dur="16s" repeatCount="indefinite"/>
+    </g>
+    <g opacity="0.8">
+      <ellipse cx="640" cy="430" rx="470" ry="200" fill="url(#orbViolet)"/>
+      <animateTransform attributeName="transform" type="translate" values="0 0; 35 -18; 0 0" dur="18s" repeatCount="indefinite"/>
+    </g>
+
+    <g transform="rotate(18 640 210)" opacity="0.55">
+      <rect x="-340" y="-280" width="150" height="980" fill="url(#shimmer)">
+        <animateTransform attributeName="transform" type="translate" values="-500 0; 1900 0" dur="7.5s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+
+    <g fill="#67E8F9">
+      <circle cx="205" cy="92" r="1.7">
+        <animate attributeName="opacity" values="0;1;0" dur="4.2s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="1078" cy="78" r="1.5">
+        <animate attributeName="opacity" values="0;1;0" dur="5.1s" begin="-1.4s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="170" cy="300" r="1.6">
+        <animate attributeName="opacity" values="0;1;0" dur="4.8s" begin="-2.6s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="1116" cy="296" r="1.7">
+        <animate attributeName="opacity" values="0;1;0" dur="3.9s" begin="-0.9s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="352" cy="62" r="1.3">
+        <animate attributeName="opacity" values="0;1;0" dur="5.6s" begin="-3.1s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="948" cy="56" r="1.4">
+        <animate attributeName="opacity" values="0;1;0" dur="4.6s" begin="-2.1s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+
+    <g font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif">
+      <g>
+        <circle cx="640" cy="80" r="66" fill="url(#halo)">
+          <animate attributeName="opacity" values="0.45;0.95;0.45" dur="5s" repeatCount="indefinite"/>
+        </circle>
+        <rect x="602" y="42" width="76" height="76" rx="20" fill="#0C1322" stroke="#1E2D47" stroke-width="1.5"/>
+        <rect x="602" y="42" width="76" height="76" rx="20" fill="none" stroke="url(#titleGrad)" stroke-width="1.5" opacity="0.7"/>
+        <text x="616" y="94" text-anchor="middle" font-family="'Cascadia Code', 'Courier New', monospace" font-size="30" fill="#E8EEF9" opacity="0.78">{</text>
+        <text x="640" y="100" text-anchor="middle" font-family="'Cascadia Code', 'Courier New', monospace" font-size="44" font-weight="800" fill="url(#titleGrad)">?</text>
+        <text x="664" y="94" text-anchor="middle" font-family="'Cascadia Code', 'Courier New', monospace" font-size="30" fill="#E8EEF9" opacity="0.78">}</text>
+      </g>
+
+      <text x="640" y="180" text-anchor="middle" font-size="74" font-weight="800" letter-spacing="-2.5" fill="url(#titleGrad)" filter="url(#softGlow)">ProblemPool</text>
+      <text x="640" y="212" text-anchor="middle" font-size="18" font-weight="600" letter-spacing="4.2" fill="#93A4BF">REAL-WORLD PROBLEM STATEMENTS FOR BUILDERS</text>
+
+      <g font-size="24" font-weight="600" fill="#E8EEF9">
+        <text x="640" y="262" text-anchor="middle" opacity="0">
+          Find a real problem worth solving.
+          <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.03;0.30;0.34;1" dur="12s" repeatCount="indefinite"/>
+        </text>
+        <text x="640" y="262" text-anchor="middle" opacity="0">
+          Generate an AI build plan in seconds.
+          <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.03;0.30;0.34;1" dur="12s" begin="4s" repeatCount="indefinite"/>
+        </text>
+        <text x="640" y="262" text-anchor="middle" opacity="0">
+          Ship something that actually matters.
+          <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.03;0.30;0.34;1" dur="12s" begin="8s" repeatCount="indefinite"/>
+        </text>
+      </g>
+
+      <g font-size="13.5" font-weight="600" fill="#C9D6EA">
+        <rect x="304" y="292" width="165" height="40" rx="20" fill="#121C30" fill-opacity="0.82" stroke="#1E2D47"/>
+        <circle cx="327" cy="312" r="4" fill="#22D3EE">
+          <animate attributeName="opacity" values="0.55;1;0.55" dur="3.2s" repeatCount="indefinite"/>
+        </circle>
+        <text x="343" y="317">146 Real Problems</text>
+
+        <rect x="481" y="292" width="165" height="40" rx="20" fill="#121C30" fill-opacity="0.82" stroke="#1E2D47"/>
+        <circle cx="504" cy="312" r="4" fill="#A3E635">
+          <animate attributeName="opacity" values="0.55;1;0.55" dur="3.2s" begin="-0.8s" repeatCount="indefinite"/>
+        </circle>
+        <text x="520" y="317">9 Global Domains</text>
+
+        <rect x="658" y="292" width="149" height="40" rx="20" fill="#121C30" fill-opacity="0.82" stroke="#1E2D47"/>
+        <circle cx="681" cy="312" r="4" fill="#8B5CF6">
+          <animate attributeName="opacity" values="0.55;1;0.55" dur="3.2s" begin="-1.6s" repeatCount="indefinite"/>
+        </circle>
+        <text x="697" y="317">AI Build Plans</text>
+
+        <rect x="819" y="292" width="157" height="40" rx="20" fill="#121C30" fill-opacity="0.82" stroke="#1E2D47"/>
+        <circle cx="842" cy="312" r="4" fill="#34D399">
+          <animate attributeName="opacity" values="0.55;1;0.55" dur="3.2s" begin="-2.4s" repeatCount="indefinite"/>
+        </circle>
+        <text x="858" y="317">Free to Explore</text>
+      </g>
+
+      <text x="640" y="378" text-anchor="middle" font-size="12.5" font-weight="600" letter-spacing="4.5" fill="#62748F">PROBLEMPOOL.TECH</text>
+    </g>
+  </g>
+</svg>
