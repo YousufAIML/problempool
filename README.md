@@ -51,7 +51,7 @@ ProblemPool has grown from an idea board into a fully deployed product. The late
 - **Global relaunch** — removed India-specific copy, SEO, legal text, AI prompts, and problem content. The library, domains, and messaging are now built for builders worldwide.
 - **Free access by default** — all problems and build plans are free (`FREE_ACCESS_MODE = true`), while the billing UI is hidden (`SHOW_BILLING_UI = false`). Razorpay and credit code remain intact behind the flags.
 - **Smarter AI build plans** — one generation produces all three plan contexts, with model fallback, completeness validation, markdown table rendering, print/PDF export, and a shared `build_plan_cache` so repeated requests are instant.
-- **SEO overhaul** — per-route static HTML with unique titles, descriptions, and canonicals; dynamic problem metadata; JSON-LD structured data; refreshed sitemap, `robots.txt`, `llms.txt`, and IndexNow key.
+- **SEO overhaul** — per-route and per-problem static HTML with unique titles, descriptions, canonicals, Open Graph/Twitter share previews, and JSON-LD structured data; full sitemap covering every approved problem; `robots.txt`, `llms.txt`, and IndexNow key.
 - **Trust and security** — legal pages and welcome emails now match free-access mode, AI references are accurate (Groq + OpenAI GPT-OSS), auth is enforced in edge functions, payments are idempotent, and email templates HTML-escape user input.
 
 ---
@@ -80,7 +80,7 @@ ProblemPool has grown from an idea board into a fully deployed product. The late
 ### Platform
 - **Electric Ink** dark theme (default) + **Paper Blue** light theme, both token-driven
 - Responsive layouts down to mobile
-- SEO-ready pages with per-route metadata and structured data
+- SEO-ready pages with per-route and per-problem metadata, share previews, structured data, and a full sitemap
 - Access and billing modes controlled by feature flags — no code deletion required
 
 ---
@@ -101,7 +101,7 @@ ProblemPool has grown from an idea board into a fully deployed product. The late
 | Email | Resend — welcome email + weekly digest |
 | Payments | Razorpay (preserved behind flags) |
 | Hosting | Vercel |
-| SEO | Static route HTML, JSON-LD, sitemap, robots.txt, llms.txt, IndexNow |
+| SEO | Static route + per-problem share HTML, JSON-LD, full sitemap, robots.txt, llms.txt, IndexNow |
 
 ---
 
@@ -187,7 +187,7 @@ problempool/
 │   └── migrations/        RLS, payment idempotency + rate-limit SQL
 ├── scripts/
 │   └── generate-seo-pages.mjs
-├── public/                favicon, logo, og-image, robots, sitemap,
+├── public/                favicon, logo, og-image, robots, sitemap fallback,
 │                          llms.txt, IndexNow key
 ├── docs/
 │   └── banner.svg         animated README banner
@@ -239,7 +239,7 @@ npm run dev
 Other scripts:
 
 ```bash
-npm run build      # type-check + production build + static SEO pages
+npm run build      # type-check + production build + static SEO pages + full sitemap
 npm run preview    # serve the production build
 npm run lint       # ESLint (TypeScript + React rules)
 npm test           # Vitest smoke tests (markdown/XSS, redirects, plans, flags)
@@ -297,7 +297,7 @@ supabase functions deploy send-weekly-digest
 ## Deployment
 
 - **Frontend:** deploy on Vercel with build command `npm run build` and output directory `dist`. `vercel.json` handles SPA rewrites and security headers.
-- **Static SEO pages:** `npm run build` generates `/problems`, `/submit`, `/privacy`, and `/terms` with route-specific metadata for crawlers.
+- **Static SEO pages:** `npm run build` generates `/problems`, `/submit`, `/privacy`, `/terms`, and one share-ready `index.html` per approved problem under `/problems/<id>/`, plus a full `sitemap.xml` including every approved problem. The build fetches approved problems from Supabase using `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (from `.env.local` locally or Vercel env vars); if unavailable, the build still succeeds with the static routes and fallback sitemap. Newly approved problems get their own static share page on the next build/deploy.
 - **Environment variables:** add only `VITE_*` values in Vercel; add all server secrets in Supabase.
 - **Supabase Auth:** add your production URL and `/auth` redirect URL to the allowed redirect list.
 
