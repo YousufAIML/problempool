@@ -61,7 +61,7 @@ serve(async (req) => {
     const GROQ = Deno.env.get('GROQ_API_KEY')!
 
     // ── Bug #7 Fix: Throw on Groq error instead of silently returning fake score
-    const groq = async (messages: { role: string; content: string }[], maxTokens = 800) => {
+    const groq = async (messages: { role: string; content: string }[], maxTokens = 800, temperature = 0.6) => {
       const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -71,8 +71,12 @@ serve(async (req) => {
         body: JSON.stringify({
           model: 'openai/gpt-oss-20b',  // developer plan accessible model
           messages,
-          max_tokens: maxTokens,
-          temperature: 0.7
+          // gpt-oss is a reasoning model: reasoning tokens count against the
+          // completion budget, so use max_completion_tokens + low effort to
+          // leave room for the actual answer.
+          max_completion_tokens: maxTokens,
+          reasoning_effort: 'low',
+          temperature
         }),
       })
 
@@ -84,8 +88,15 @@ serve(async (req) => {
       }
 
       const d = await r.json()
-      const content = d.choices?.[0]?.message?.content ?? ''
-      if (!content) throw new Error('Groq returned empty content')
+      const choice = d.choices?.[0]
+      const content = choice?.message?.content ?? ''
+      if (!content) {
+        console.error('Groq returned empty content:', JSON.stringify({
+          finish_reason: choice?.finish_reason,
+          message_keys: Object.keys(choice?.message ?? {}),
+        }))
+        throw new Error('Groq returned empty content')
+      }
       return content
     }
 
@@ -125,23 +136,35 @@ Keep it concise and practical.`
     }
 
     if (mode === 'validate') {
-      const [qualityRaw, scoreRaw] = await Promise.all([
-        groq([{
-          role: 'user',
-          content: `You are a startup problem validator. Evaluate this problem statement for quality and market potential.
+      const [reframeRaw, scoreRaw] = await Promise.all([
+        groq([
+          {
+            role: 'user',
+            content: `You are a careful editor for a library of real-world problem statements. You rewrite submissions for clarity while preserving every fact and the original intent. Respond ONLY with valid JSON, no markdown fences.
 
-Problem: ${problem.title}
+Review and reframe this problem submission so it is clear, specific, and easy to scan on a problem-detail page.
+
+Return ONLY a JSON object with these exact keys:
+- cleaned_title: a concise, specific title that keeps the original meaning (no clickbait)
+- cleaned_description: the rewritten description in the format described below
+- rejection_reason: a short reason string ONLY if the submission is spam, offensive, nonsensical/gibberish, or too vague to become a real problem statement; otherwise null
+- quality_notes: one line of constructive feedback
+
+How to write cleaned_description:
+1. Use plain text only. Do NOT use markdown symbols such as #, **, *, backticks, or numbered headings.
+2. Open with 1-2 short paragraphs (1-3 sentences each) explaining the problem, who is affected, the current gap or workaround, and why it matters.
+3. If the submission lists concrete capabilities, features, requirements, or outcomes, organize ONLY those items into a section. Put one of these exact headings on its own line: Features, Requirements, Expected Outcome, Technical Feasibility, or Why It Matters (no colon, no markdown). Then list each item on its own line starting with "- ".
+4. Bullets must be concise phrases or single sentences, start with a capital letter, and have no trailing period. Do not invent features, numbers, locations, or claims that are not in the submission.
+5. Do NOT add a "Problem Description" or "Description" heading; the page already displays one.
+6. Fix spelling and grammar, remove repetition and rambling, and keep the author's language. Keep the whole description under about 1600 characters.
+
+Title: ${problem.title}
 Who faces it: ${problem.who_faces_it}
 Description: ${problem.description}
-
-Provide a brief evaluation covering:
-1. Problem clarity (is the problem well-defined?)
-2. Market size (how many people face this?)
-3. Solution viability (can this realistically be solved?)
-4. Uniqueness (is this differentiated from existing solutions?)
-
-Be concise and constructive.`
-        }], 600),
+Difficulty: ${problem.difficulty ?? 'Not specified'}
+Feasibility: ${problem.feasibility ?? 'Not specified'}`,
+          },
+        ], 2400, 0.5),
 
         groq([{
           role: 'user',
@@ -159,7 +182,7 @@ Scoring criteria:
 
 IMPORTANT: Respond with ONLY a JSON object in this exact format:
 {"score": <number 0-100>, "breakdown": {"clarity": <0-25>, "market": <0-25>, "feasibility": <0-25>, "innovation": <0-25>}}`
-        }], 200),
+        }], 800, 0.5),
       ])
 
       let ai_score = 0
@@ -176,8 +199,46 @@ IMPORTANT: Respond with ONLY a JSON object in this exact format:
         console.error('Failed to parse Groq score JSON:', scoreRaw)
       }
 
+      let cleaned_title = problem.title
+      let cleaned_description = problem.description
+      let rejection_reason: string | null = null
+      let quality_notes = ''
+      try {
+        const jsonMatch = reframeRaw.match(/\{[\s\S]*\}/)
+        if (!jsonMatch) throw new Error('No JSON object in reframe response')
+        const parsed = JSON.parse(jsonMatch[0])
+        if (typeof parsed.cleaned_title === 'string' && parsed.cleaned_title.trim()) {
+          cleaned_title = parsed.cleaned_title.trim()
+        }
+        if (typeof parsed.cleaned_description === 'string' && parsed.cleaned_description.trim()) {
+          cleaned_description = parsed.cleaned_description.trim()
+        }
+        if (typeof parsed.rejection_reason === 'string' && parsed.rejection_reason.trim()) {
+          rejection_reason = parsed.rejection_reason.trim()
+        }
+        if (typeof parsed.quality_notes === 'string') {
+          quality_notes = parsed.quality_notes.trim()
+        }
+      } catch {
+        // Fall back to the original text rather than losing the validation.
+        console.error('Failed to parse Groq reframe JSON:', reframeRaw)
+      }
+
+      if (ai_score < 25 && !rejection_reason) {
+        rejection_reason = `This submission scored ${ai_score}/100 — it needs to describe a specific real-world problem, who faces it, and why current solutions fall short.`
+      }
+
       return new Response(
-        JSON.stringify({ success: true, ai_score, quality_feedback: qualityRaw, breakdown }),
+        JSON.stringify({
+          success: true,
+          ai_score,
+          breakdown,
+          cleaned_title,
+          cleaned_description,
+          rejection_reason,
+          quality_notes,
+          quality_feedback: reframeRaw,
+        }),
         { headers: { ...cors, 'Content-Type': 'application/json' } }
       )
     }

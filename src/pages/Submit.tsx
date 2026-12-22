@@ -7,6 +7,7 @@ import { useToast } from '../lib/toast'
 import type { Domain, Difficulty, Feasibility } from '../types'
 import { gsap, useGsap } from '../lib/animations'
 import { SHOW_BILLING_UI } from '../config/features'
+import ProblemDescription from '../components/ProblemDescription'
 
 interface ValidateResult {
   cleaned_title?: string
@@ -143,7 +144,7 @@ export default function Submit() {
           <h1 style={{ fontSize: 'clamp(1.8rem, 4vw, 2.25rem)', fontWeight: 800, letterSpacing: '-0.03em', marginBottom: '0.3rem' }}>
             Submit a <span className="text-gradient">Problem</span>
           </h1>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>AI validates quality, detects duplicates, and rewrites vague descriptions.</p>
+          <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>AI checks quality, scores the problem, and rewrites your description into a clear, readable format.</p>
         </div>
 
         {/* Steps indicator */}
@@ -237,9 +238,9 @@ export default function Submit() {
                 </div>
                 <div>
                   <p className="label">Description (AI-enhanced)</p>
-                  <p style={{ fontSize: 'var(--text-sm)', lineHeight: 1.75, color: 'var(--color-text)', padding: '0.875rem', background: 'var(--color-surface-2)', borderRadius: 'var(--radius-md)', whiteSpace: 'pre-wrap' }}>
-                    {validated.cleaned_description ?? form.description}
-                  </p>
+                  <div style={{ padding: '0.875rem', background: 'var(--color-surface-2)', borderRadius: 'var(--radius-md)' }}>
+                    <ProblemDescription description={validated.cleaned_description ?? form.description} />
+                  </div>
                 </div>
                 {validated.is_duplicate && (
                   <div style={{ padding: '0.875rem', background: 'var(--color-warning-subtle)', borderRadius: 'var(--radius-md)', fontSize: 'var(--text-sm)' }}>

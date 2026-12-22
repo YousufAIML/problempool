@@ -119,12 +119,20 @@ function splitSentences(text: string): string[] {
     .filter(Boolean)
 }
 
+function normalizeListItem(text: string): string {
+  let result = text.trim().replace(/;+$/, '').trim()
+  // Lists in imported statements are inconsistent about trailing punctuation.
+  // Drop a sentence-ending period, but keep abbreviations like "etc.".
+  if (/\.$/.test(result) && !/(?:\betc|e\.g|i\.e|vs|Mr|Mrs|Ms|Dr|Prof)\.$/i.test(result)) {
+    result = result.slice(0, -1).trim()
+  }
+  // Capitalize plain lowercase starts while leaving camelCase names (iOS, pH) alone.
+  result = result.replace(/^([a-z])(?![A-Z])/, (_match, letter: string) => letter.toUpperCase())
+  return result
+}
+
 function cleanListItem(text: string): string {
-  return text
-    .trim()
-    .replace(/^and\s+/i, '')
-    .replace(/;+$/, '')
-    .trim()
+  return normalizeListItem(text.trim().replace(/^and\s+/i, ''))
 }
 
 function processSectionBody(body: string): DescriptionBlock[] {

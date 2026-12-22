@@ -43,10 +43,10 @@ describe('parseProblemDescription', () => {
       {
         type: 'list',
         items: [
-          { text: 'scientifically calculated nutrient data for diverse food categories' },
-          { text: 'a dynamic food database of 8,000+ items' },
-          { text: 'automated diet chart generation' },
-          { text: 'printable reports.' },
+          { text: 'Scientifically calculated nutrient data for diverse food categories' },
+          { text: 'A dynamic food database of 8,000+ items' },
+          { text: 'Automated diet chart generation' },
+          { text: 'Printable reports' },
         ],
       },
     ])
@@ -93,8 +93,25 @@ describe('parseProblemDescription', () => {
       {
         type: 'list',
         items: [
-          { text: 'Enhanced farmer awareness.' },
-          { text: 'Improved risk management.' },
+          { text: 'Enhanced farmer awareness' },
+          { text: 'Improved risk management' },
+        ],
+      },
+    ])
+  })
+
+  it('normalizes bullet casing without mangling camelCase or abbreviations', () => {
+    const blocks = parseProblemDescription(
+      'Features: iOS and Android apps; uses e.g. OCR; supports etc.'
+    )
+    expect(blocks).toEqual([
+      { type: 'heading', text: 'Features' },
+      {
+        type: 'list',
+        items: [
+          { text: 'iOS and Android apps' },
+          { text: 'Uses e.g. OCR' },
+          { text: 'Supports etc.' },
         ],
       },
     ])
@@ -145,6 +162,6 @@ describe('toPlainProblemDescription', () => {
     const text = toPlainProblemDescription(
       'Description Design an IoT waste system. Expected Outcome A prototype device; a mobile app; incentives for recycling.'
     )
-    expect(text).toBe('Design an IoT waste system. A prototype device; a mobile app; incentives for recycling.')
+    expect(text).toBe('Design an IoT waste system. A prototype device; A mobile app; Incentives for recycling')
   })
 })
