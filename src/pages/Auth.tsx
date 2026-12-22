@@ -1,11 +1,17 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Mail, Lock, Eye, EyeOff } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
 import { gsap, useGsap } from '../lib/animations'
 import { SHOW_BILLING_UI } from '../config/features'
+import {
+  sanitizeRedirect,
+  rememberAuthRedirect,
+  readStoredAuthRedirect,
+  clearStoredAuthRedirect,
+} from '../lib/redirect'
 
 /* ── ProblemPool Logo ──────────────────────────────────── */
 function PPLogo({ size = 40 }: { size?: number }) {
@@ -39,6 +45,12 @@ export default function Auth() {
   const { user } = useAuth()
   const { toast } = useToast()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const queryRedirect = searchParams.get('redirect')
+  const redirectTo = queryRedirect
+    ? sanitizeRedirect(queryRedirect)
+    : sanitizeRedirect(readStoredAuthRedirect())
+  const appUrl = (import.meta.env.VITE_APP_URL || window.location.origin).replace(/\/+$/, '')
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -47,8 +59,10 @@ export default function Auth() {
   const [googleLoading, setGoogleLoading] = useState(false)
 
   useEffect(() => {
-    if (user) navigate('/problems', { replace: true })
-  }, [user, navigate])
+    if (!user) return
+    clearStoredAuthRedirect()
+    navigate(redirectTo, { replace: true })
+  }, [user, navigate, redirectTo])
 
   const cardRef = useGsap<HTMLDivElement>((scope) => {
     const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
@@ -65,9 +79,10 @@ export default function Auth() {
     setLoading(true)
     try {
       if (mode === 'signup') {
+        rememberAuthRedirect(redirectTo)
         const { error } = await supabase.auth.signUp({
           email, password,
-          options: { emailRedirectTo: `${import.meta.env.VITE_APP_URL}/auth` },
+          options: { emailRedirectTo: `${appUrl}/auth` },
         })
         if (error) throw error
         toast('info', 'Check your email to confirm your account!')
@@ -75,7 +90,8 @@ export default function Auth() {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         if (error) throw error
         toast('success', 'Welcome back!')
-        navigate('/problems')
+        clearStoredAuthRedirect()
+        navigate(redirectTo)
       }
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Authentication failed')
@@ -86,11 +102,16 @@ export default function Auth() {
 
   const handleGoogle = async () => {
     setGoogleLoading(true)
+    rememberAuthRedirect(redirectTo)
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${import.meta.env.VITE_APP_URL}/auth` },
+      options: { redirectTo: `${appUrl}/auth` },
     })
-    if (error) { toast('error', error.message); setGoogleLoading(false) }
+    if (error) {
+      clearStoredAuthRedirect()
+      toast('error', error.message)
+      setGoogleLoading(false)
+    }
   }
 
   return (

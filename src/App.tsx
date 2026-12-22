@@ -16,8 +16,12 @@ import TermsOfService from './pages/TermsOfService'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
+  const location = useLocation()
   if (loading) return <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div className="spinner" /></div>
-  if (!user) return <Navigate to="/auth" replace />
+  if (!user) {
+    const redirect = encodeURIComponent(`${location.pathname}${location.search}`)
+    return <Navigate to={`/auth?redirect=${redirect}`} replace />
+  }
   return <>{children}</>
 }
 

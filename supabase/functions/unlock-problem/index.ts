@@ -1,13 +1,11 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-
-const cors = {
-  'Access-Control-Allow-Origin': 'https://problempool.tech',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+import { corsHeaders } from '../_shared/cors.ts'
+import { checkRateLimit } from '../_shared/rate-limit.ts'
 
 const UNLOCK_COST = 10
 const AI_BUILD_COST = 15
+const AI_BUILD_RATE_LIMIT = { limit: 10, windowSeconds: 3600 }
 
 const GROQ_MODELS = [
   'openai/gpt-oss-20b',    // primary — 1000 T/s, developer plan accessible
@@ -16,7 +14,14 @@ const GROQ_MODELS = [
 ]
 
 serve(async (req) => {
+  const cors = corsHeaders(req)
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+
+  const json = (data: unknown, status = 200, extraHeaders: Record<string, string> = {}) =>
+    new Response(JSON.stringify(data), {
+      status,
+      headers: { ...cors, 'Content-Type': 'application/json', ...extraHeaders },
+    })
 
   try {
     const authHeader = req.headers.get('Authorization')
@@ -176,6 +181,23 @@ serve(async (req) => {
         if (cachedPlan?.generated_plan) {
           console.warn(`⚠️ Cached plan for ${problem_id} is incomplete — regenerating`)
         }
+      }
+
+      // 3c. Rate limit expensive generations (cache hits above are free)
+      const rate = await checkRateLimit(
+        supabase,
+        user_id,
+        'ai_build',
+        AI_BUILD_RATE_LIMIT.limit,
+        AI_BUILD_RATE_LIMIT.windowSeconds
+      )
+      if (!rate.allowed) {
+        const retryAfter = Math.max(1, rate.retryAfterSeconds)
+        return json(
+          { message: `Too many AI build plan requests. Please try again in ${retryAfter} seconds.` },
+          429,
+          { 'Retry-After': String(retryAfter) }
+        )
       }
 
       // 4. Deduct credits (paid mode only, first time purchase)
@@ -380,13 +402,6 @@ serve(async (req) => {
 })
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function json(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { ...cors, 'Content-Type': 'application/json' },
-  })
-}
 
 // A cached/generated response is only usable if all three plan sections exist
 // in order and each one reaches its "Key Risks" section. Earlier gpt-oss

@@ -1,6 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
 import { Sun, Moon, Zap, LogOut, User, LayoutGrid, Send, Shield } from 'lucide-react'
-import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { useTheme } from '../lib/theme'
 import { SHOW_BILLING_UI } from '../config/features'
@@ -18,7 +17,6 @@ export default function Navbar() {
   const { user, credits, signOut } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const location = useLocation()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const navRef = useGsap<HTMLElement>((scope) => {
     gsap.from(scope, {

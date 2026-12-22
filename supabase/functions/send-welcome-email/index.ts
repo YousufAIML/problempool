@@ -1,9 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { corsHeaders } from '../_shared/cors.ts'
 
 // Fix: HTML-escape all user-supplied values before injecting into email HTML
 function escape(s: string): string {
@@ -16,18 +13,46 @@ function escape(s: string): string {
 }
 
 serve(async (req) => {
+  const cors = corsHeaders(req)
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
 
-  const { email, name } = await req.json()
-  const RESEND = Deno.env.get('RESEND_API_KEY')!
-  // Set SHOW_BILLING_UI=true in Supabase secrets when the paid/credit
-  // experience is re-enabled; defaults to the free-access messaging.
-  const paidMode = Deno.env.get('SHOW_BILLING_UI') === 'true'
+  try {
+    // Require a valid user JWT and derive the recipient from the verified user
+    // so this endpoint cannot be abused as an open email relay.
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader) {
+      return new Response(JSON.stringify({ message: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...cors, 'Content-Type': 'application/json' },
+      })
+    }
+    const supabaseUser = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_ANON_KEY')!,
+      { global: { headers: { Authorization: authHeader } } }
+    )
+    const { data: { user }, error: authErr } = await supabaseUser.auth.getUser()
+    if (authErr || !user?.email) {
+      console.error('Auth error:', authErr?.message)
+      return new Response(JSON.stringify({ message: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...cors, 'Content-Type': 'application/json' },
+      })
+    }
 
-  // Sanitize name — strip to plain text, no HTML allowed
-  const rawName = typeof name === 'string' ? name.trim() : ''
-  const rawEmail = typeof email === 'string' ? email.trim() : ''
-  const displayName = escape(rawName || rawEmail.split('@')[0] || 'there')
+    const RESEND = Deno.env.get('RESEND_API_KEY')!
+    // Set SHOW_BILLING_UI=true in Supabase secrets when the paid/credit
+    // experience is re-enabled; defaults to the free-access messaging.
+    const paidMode = Deno.env.get('SHOW_BILLING_UI') === 'true'
+
+    // Sanitize name — strip to plain text, no HTML allowed
+    const rawName = typeof user.user_metadata?.full_name === 'string'
+      ? user.user_metadata.full_name.trim()
+      : typeof user.user_metadata?.name === 'string'
+        ? user.user_metadata.name.trim()
+        : ''
+    const rawEmail = user.email.trim()
+    const displayName = escape(rawName || rawEmail.split('@')[0] || 'there')
 
   const html = `
 <!DOCTYPE html>
@@ -67,7 +92,7 @@ serve(async (req) => {
 </body>
 </html>`
 
-  await fetch('https://api.resend.com/emails', {
+  const resendResp = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${RESEND}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -78,7 +103,22 @@ serve(async (req) => {
     }),
   })
 
-  return new Response(JSON.stringify({ sent: true }), {
-    headers: { ...cors, 'Content-Type': 'application/json' },
-  })
+    if (!resendResp.ok) {
+      console.error('Resend error:', resendResp.status, await resendResp.text().catch(() => ''))
+      return new Response(JSON.stringify({ message: 'Failed to send welcome email' }), {
+        status: 502,
+        headers: { ...cors, 'Content-Type': 'application/json' },
+      })
+    }
+
+    return new Response(JSON.stringify({ sent: true }), {
+      headers: { ...cors, 'Content-Type': 'application/json' },
+    })
+  } catch (err) {
+    console.error('send-welcome-email error:', err)
+    return new Response(JSON.stringify({ message: 'Internal server error' }), {
+      status: 500,
+      headers: { ...cors, 'Content-Type': 'application/json' },
+    })
+  }
 })

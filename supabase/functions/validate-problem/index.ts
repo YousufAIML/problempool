@@ -1,12 +1,12 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { corsHeaders } from '../_shared/cors.ts'
+import { checkRateLimit } from '../_shared/rate-limit.ts'
 
-const cors = {
-  'Access-Control-Allow-Origin': 'https://problempool.tech',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+const VALIDATE_RATE_LIMIT = { limit: 10, windowSeconds: 600 }
 
 serve(async (req) => {
+  const cors = corsHeaders(req)
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
 
   try {
@@ -31,6 +31,29 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({ message: 'Unauthorized' }),
         { status: 401, headers: { ...cors, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Basic per-user rate limit for the AI endpoint (10 requests / 10 minutes).
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    )
+    const rate = await checkRateLimit(
+      supabaseAdmin,
+      user.id,
+      'validate',
+      VALIDATE_RATE_LIMIT.limit,
+      VALIDATE_RATE_LIMIT.windowSeconds
+    )
+    if (!rate.allowed) {
+      const retryAfter = Math.max(1, rate.retryAfterSeconds)
+      return new Response(
+        JSON.stringify({ message: `Too many validation requests. Please try again in ${retryAfter} seconds.` }),
+        {
+          status: 429,
+          headers: { ...cors, 'Content-Type': 'application/json', 'Retry-After': String(retryAfter) },
+        }
       )
     }
 

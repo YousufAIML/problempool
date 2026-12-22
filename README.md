@@ -134,6 +134,7 @@ The UI is built on CSS custom properties in [`src/index.css`](src/index.css), so
 1. A signed-in user submits a problem through `/submit`.
 2. The `validate-problem` edge function calls Groq (`openai/gpt-oss-20b`) to score clarity, feasibility, and originality, clean up vague wording, and detect duplicates.
 3. The submission lands in the admin queue as **pending** and is only published after approval.
+4. AI endpoints are rate limited per user through a DB-backed RPC (`validate-problem`: 10 requests / 10 minutes; `unlock-problem`: 10 AI build plans / hour, cached plans are never counted).
 
 ### Build plans
 1. `unlock-problem` receives an `ai_build` request.
@@ -168,8 +169,8 @@ problempool/
 │   │                      SkeletonCard, ErrorBoundary
 │   ├── config/            features.ts — free access + billing flags
 │   ├── hooks/             useCredits.ts
-│   ├── lib/               animations, auth, markdown, seo, supabase,
-│   │                      theme, toast
+│   ├── lib/               animations, auth, markdown, plan, redirect,
+│   │                      relatables, seo, supabase, theme, toast
 │   ├── pages/             Admin, Auth, Landing, PrivacyPolicy,
 │   │                      ProblemDetail, Problems, Profile, Submit,
 │   │                      TermsOfService
@@ -182,7 +183,8 @@ problempool/
 │   │                      razorpay-create-order, verify-payment,
 │   │                      razorpay-webhook, send-welcome-email,
 │   │                      send-weekly-digest
-│   └── migrations/        RLS + payment idempotency fixes
+│   │   └── _shared/       CORS + rate-limit helpers for edge functions
+│   └── migrations/        RLS, payment idempotency + rate-limit SQL
 ├── scripts/
 │   └── generate-seo-pages.mjs
 ├── public/                favicon, logo, og-image, robots, sitemap,
@@ -190,9 +192,11 @@ problempool/
 ├── docs/
 │   └── banner.svg         animated README banner
 ├── .env.example
+├── .eslintrc.cjs
 ├── LICENSE
 ├── vercel.json
-└── vite.config.ts
+├── vite.config.ts
+└── vitest.config.ts
 ```
 
 ---
@@ -235,9 +239,11 @@ npm run dev
 Other scripts:
 
 ```bash
-npm run build     # type-check + production build + static SEO pages
-npm run preview   # serve the production build
-npm run lint      # ESLint
+npm run build      # type-check + production build + static SEO pages
+npm run preview    # serve the production build
+npm run lint       # ESLint (TypeScript + React rules)
+npm test           # Vitest smoke tests (markdown/XSS, redirects, plans, flags)
+npm run test:watch # Vitest in watch mode
 ```
 
 > `VITE_*` variables are **compiled into the browser bundle** and are public by design. Never put service-role keys, Groq keys, Resend keys, Razorpay secrets, or webhook secrets in a `VITE_` variable.
@@ -253,6 +259,10 @@ supabase secrets set CRON_SECRET=...
 supabase secrets set FREE_MODE=true
 supabase secrets set SHOW_BILLING_UI=false
 
+# Browser origins allowed to call edge functions (comma-separated).
+# Unset defaults to production + localhost dev/preview origins.
+supabase secrets set ALLOWED_ORIGINS="https://problempool.tech,https://www.problempool.tech,http://localhost:3000"
+
 # Only needed when paid mode is enabled
 supabase secrets set RAZORPAY_KEY_ID=...
 supabase secrets set RAZORPAY_KEY_SECRET=...
@@ -260,6 +270,15 @@ supabase secrets set RAZORPAY_WEBHOOK_SECRET=...
 ```
 
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided automatically to hosted edge functions. Keep every server-side secret in Supabase/Vercel — never in the repo.
+
+### Database migrations
+
+Apply the SQL migrations in `supabase/migrations/` before deploying the updated edge functions. Run them in the Supabase Dashboard → SQL Editor (or `supabase db push` if your project is linked):
+
+- `20261222_fix_relatables_rls.sql` — locks `relatables` rows to each user and adds the `get_relatable_counts` RPC used by the UI.
+- `20261222_ai_rate_limits.sql` — adds the `ai_rate_limits` table and `check_ai_rate_limit` RPC used to rate-limit AI endpoints.
+
+Until `20261222_ai_rate_limits.sql` is applied, the edge functions fail open and log a warning so AI requests continue working.
 
 ### Deploy edge functions
 
@@ -308,6 +327,7 @@ Before opening a PR:
 
 ```bash
 npm run lint
+npm test
 npm run build
 ```
 

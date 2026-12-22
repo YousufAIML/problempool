@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Zap, Package, Lock, Heart, Bell, BellOff } from 'lucide-react'
+import { Zap, Lock, Bell, BellOff } from 'lucide-react'
 import { supabase, callEdgeFunction } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'

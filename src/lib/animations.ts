@@ -41,7 +41,6 @@ export function useGsap<T extends HTMLElement = HTMLDivElement>(
       window.clearTimeout(refreshB)
       ctx.revert()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
 
   return ref

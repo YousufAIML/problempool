@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { Heart, Zap, ArrowLeft, User, Star, Lock, Cpu, Download } from 'lucide-react'
+import { Heart, ArrowLeft, User, Star, Lock, Cpu, Download } from 'lucide-react'
 import { supabase, callEdgeFunction } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
@@ -13,6 +13,8 @@ import { FREE_ACCESS_MODE } from '../config/features'
 import { markdownToHtml, PLAN_MARKDOWN_CSS, escapeHtml } from '../lib/markdown'
 import { setSeo } from '../lib/seo'
 import { gsap, useGsap } from '../lib/animations'
+import { getPlanForContext } from '../lib/plan'
+import { fetchRelatableCounts } from '../lib/relatables'
 
 interface PublicProblem {
   id: string
@@ -82,15 +84,15 @@ export default function ProblemDetail() {
   .select(`
     id, title, description, who_faces_it, domain_id, domain:domains(*),
     difficulty, feasibility, ai_score,
-    submitted_by, is_approved, created_at,
-    relatables(count)
+    submitted_by, is_approved, created_at
   `)
   .eq('id', id)
   .eq('is_approved', true)
   .single()
 
 if (!p) { setLoading(false); return }
-setRelatableCount(p.relatables?.[0]?.count ?? 0)
+const counts = await fetchRelatableCounts([id])
+setRelatableCount(counts[id] ?? 0)
 let submitterName: string | null = null
 if (p.submitted_by) {
   const { data: profile } = await supabase
@@ -132,7 +134,7 @@ if (p.submitted_by) {
 
       supabase
         .from('problems')
-        .select('*, domain:domains(*), relatables(count)')
+        .select('*, domain:domains(*)')
         .eq('domain_id', p.domain_id)
         .eq('is_approved', true)
         .neq('id', id)
@@ -253,31 +255,6 @@ if (p.submitted_by) {
     setAiBuildLoading(false)
   }
 
-  const getPlanForContext = (content: string, context: string): string => {
-    const markers: Record<string, string> = {
-      placement: '---PLAN:PLACEMENT---',
-      hackathon: '---PLAN:HACKATHON---',
-      startup:   '---PLAN:STARTUP---',
-    }
-    const startMarker = markers[context]
-    if (!startMarker) return content
-    const start = content.indexOf(startMarker)
-    // Missing section (e.g. truncated response) — return empty so the UI can
-    // show a regenerate prompt instead of dumping all sections raw.
-    if (start === -1) return ''
-
-    const planStart = start + startMarker.length
-
-    // Find the nearest section boundary after planStart (next marker or ---END---)
-    const boundaries = ['---PLAN:PLACEMENT---', '---PLAN:HACKATHON---', '---PLAN:STARTUP---', '---END---']
-    let end = content.length
-    for (const marker of boundaries) {
-      const idx = content.indexOf(marker, planStart)
-      if (idx !== -1 && idx < end) end = idx
-    }
-    return content.slice(planStart, end).trim()
-  }
-
   if (loading) return (
     <div className="page-enter container" style={{ padding: '3rem 0' }}>
       <div style={{ maxWidth: 720, margin: '0 auto' }}>
@@ -342,19 +319,21 @@ if (p.submitted_by) {
 
             <div className="divider" />
 
-            <div style={{ marginBottom: '1.25rem' }}>
-              <h2 style={sectionLabelStyle}>{sectionDot} Who Faces This</h2>
-              {contentVisible ? (
-                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)', lineHeight: 1.75 }}>
-                  {problem.who_faces_it}
-                </p>
-              ) : (
-                <div style={{ height: '3rem', background: 'var(--color-surface-2)', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Lock size={14} style={{ color: 'var(--color-text-faint)', marginRight: '0.4rem' }} />
-                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-faint)' }}>Unlock to reveal</span>
-                </div>
-              )}
-            </div>
+            {problem.who_faces_it?.trim() && (
+              <div style={{ marginBottom: '1.25rem' }}>
+                <h2 style={sectionLabelStyle}>{sectionDot} Who Faces This</h2>
+                {contentVisible ? (
+                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)', lineHeight: 1.75 }}>
+                    {problem.who_faces_it}
+                  </p>
+                ) : (
+                  <div style={{ height: '3rem', background: 'var(--color-surface-2)', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Lock size={14} style={{ color: 'var(--color-text-faint)', marginRight: '0.4rem' }} />
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-faint)' }}>Unlock to reveal</span>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div style={{ marginBottom: '1.5rem' }}>
               <h2 style={sectionLabelStyle}>{sectionDot} Problem Description</h2>
@@ -394,13 +373,23 @@ if (p.submitted_by) {
                 Relatable ({relatableCount})
               </button>
 
-              {user && contentVisible && (
-                <button onClick={() => handleAIBuild()} disabled={aiBuildLoading} className="btn btn-primary">
-                  {aiBuildLoading ? <span className="spinner" style={{ width: 14, height: 14 }} /> : <Cpu size={14} />}
-                  {FREE_ACCESS_MODE
-                    ? 'Generate AI Build Plan'
-                    : aiBuildUsed ? 'View Build Plan' : `AI Build Plan — ${CREDIT_COSTS.AI_BUILD_PANEL} credits`}
-                </button>
+              {contentVisible && (
+                user ? (
+                  <button onClick={() => handleAIBuild()} disabled={aiBuildLoading} className="btn btn-primary">
+                    {aiBuildLoading ? <span className="spinner" style={{ width: 14, height: 14 }} /> : <Cpu size={14} />}
+                    {FREE_ACCESS_MODE
+                      ? 'Generate AI Build Plan'
+                      : aiBuildUsed ? 'View Build Plan' : `AI Build Plan — ${CREDIT_COSTS.AI_BUILD_PANEL} credits`}
+                  </button>
+                ) : (
+                  <Link
+                    to={`/auth?redirect=${encodeURIComponent(`/problems/${problem.id}`)}`}
+                    className="btn btn-primary"
+                  >
+                    <Cpu size={14} />
+                    Sign in free to generate AI build plan
+                  </Link>
+                )
               )}
             </div>
           </div>
@@ -427,7 +416,7 @@ body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:2rem 
 .doc-sub{color:#6b7280;margin-bottom:1.5rem;font-size:0.85rem}
 ${PLAN_MARKDOWN_CSS}
 @media print{body{margin:1rem;max-width:none}.md-table-scroll{overflow:visible;border:none;border-radius:0}.md-table.md-table-wide{min-width:0}.md-table{font-size:10px}tr{break-inside:avoid}}
-</style></head><body><h1 class="doc-title">${title}</h1><p class="doc-sub">${contextLabel} Build Plan · Generated by ProblemPool AI · problempool.tech</p><div class="ai-plan-md">${planHtml}</div><script>window.onload=()=>window.print()<\/script></body></html>`
+</style></head><body><h1 class="doc-title">${title}</h1><p class="doc-sub">${contextLabel} Build Plan · Generated by ProblemPool AI · problempool.tech</p><div class="ai-plan-md">${planHtml}</div><script>window.onload=()=>window.print()</script></body></html>`
                     win.document.write(html)
                     win.document.close()
                   }}

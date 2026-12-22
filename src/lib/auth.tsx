@@ -51,10 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         { user_id: u.id, amount: 100, reason: 'Welcome bonus' },
         { onConflict: 'user_id,reason', ignoreDuplicates: true }
       )
-      await callEdgeFunction('send-welcome-email', {
-        email: u.email,
-        name: u.user_metadata?.full_name,
-      })
+      await callEdgeFunction('send-welcome-email', {})
       setCredits(100)
     } else {
       // Insert failed (race condition — another tab inserted first), just read

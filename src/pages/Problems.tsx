@@ -10,6 +10,7 @@ import type { Problem, Domain, Difficulty } from '../types'
 import { CREDIT_COSTS } from '../types'
 import { FREE_ACCESS_MODE } from '../config/features'
 import { gsap, ensureGsap, prefersReducedMotion } from '../lib/animations'
+import { fetchRelatableCounts } from '../lib/relatables'
 
 export default function Problems() {
   const { user, credits, refreshCredits } = useAuth()
@@ -56,7 +57,7 @@ export default function Problems() {
     setLoading(true)
     let query = supabase
       .from('problems')
-      .select('*, domain:domains(*), relatables(count), problem_career_tracks(track)')
+      .select('*, domain:domains(*), problem_career_tracks(track)')
       .eq('is_approved', true)
       .order('created_at', { ascending: false })
 
@@ -71,6 +72,8 @@ export default function Problems() {
 
     if (!data) { setLoading(false); return }
 
+    const counts = await fetchRelatableCounts(data.map((p: { id: string }) => p.id))
+
     // If user is logged in, check which problems they've unlocked (paid mode only)
     let unlockedIds = new Set<string>()
     if (user && !FREE_ACCESS_MODE) {
@@ -81,9 +84,9 @@ export default function Problems() {
       unlockedIds = new Set(unlocked?.map(u => u.problem_id) ?? [])
     }
 
-    setProblems(data.map((p: Problem & { relatables: { count: number }[] }) => ({
+    setProblems(data.map((p: Problem) => ({
       ...p,
-      relatable_count: p.relatables?.[0]?.count ?? 0,
+      relatable_count: counts[p.id] ?? 0,
       is_unlocked: FREE_ACCESS_MODE ? true : unlockedIds.has(p.id),
     })))
     setLoading(false)
