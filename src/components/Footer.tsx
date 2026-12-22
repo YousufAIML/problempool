@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Github } from 'lucide-react'
 
 export default function Footer() {
   return (
@@ -40,6 +41,16 @@ export default function Footer() {
               onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text-muted)')}
             >{l.label}</Link>
           ))}
+          <a
+            href="https://github.com/YousufAIML/problempool"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: 'var(--color-text-muted)', textDecoration: 'none', fontSize: 'var(--text-sm)', transition: 'color var(--transition-fast)' }}
+            onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-text)')}
+            onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text-muted)')}
+          >
+            <Github size={14} /> GitHub
+          </a>
         </div>
       </div>
     </footer>

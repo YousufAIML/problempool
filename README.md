@@ -24,7 +24,7 @@
 
 **ProblemPool is an independent, production-deployed platform — not a final-year academic project.**
 
-It is a curated library of **146 real-world problem statements across 9 global domains**, built for students, developers, hackathon teams, and founders who want to build something that matters instead of another todo app.
+It is a curated library of **141 real-world problem statements across 9 global domains**, built for students, developers, hackathon teams, and founders who want to build something that matters instead of another todo app.
 
 Every submission is AI-validated for clarity, feasibility, and originality before it goes live. Each published problem comes with full context, an "I face this too" signal, career-track tags, and **AI-generated build plans** in three flavours:
 
@@ -59,12 +59,12 @@ ProblemPool has grown from an idea board into a fully deployed product. The late
 ## Features
 
 ### For builders
-- Browse **146 curated problems** across **9 domains** and **270 career-track tags**
-- Read full problem details — context, who faces it, why it matters, difficulty, feasibility, and AI score
+- Browse **141 curated problems** across **9 domains** and **5 career tracks**
+- Read full problem details in a readable layout — context, who faces it, why it matters, difficulty, feasibility, and AI score
 - Generate **AI build plans** with tech stack, feature list, MVP scope, timeline, and key risks
 - Switch between **Portfolio / Hackathon / Startup** plan contexts and print or save as PDF
 - Mark problems with **"I face this too"** to surface real demand
-- Search by title and filter by domain or difficulty
+- Search titles and descriptions, and filter by domain, difficulty, or career track
 - Sign in with **Google OAuth** or email/password
 
 ### For contributors
@@ -277,8 +277,12 @@ Apply the SQL migrations in `supabase/migrations/` before deploying the updated 
 
 - `20261222_fix_relatables_rls.sql` — locks `relatables` rows to each user and adds the `get_relatable_counts` RPC used by the UI.
 - `20261222_ai_rate_limits.sql` — adds the `ai_rate_limits` table and `check_ai_rate_limit` RPC used to rate-limit AI endpoints.
+- `20261222_restrict_problem_columns.sql` — revokes blanket browser `SELECT` on `public.problems` and grants only public metadata columns, hiding the internal `embedding` column. Apply after the updated frontend is deployed (all frontend queries now select explicit columns).
+- `20261222_remove_low_quality_problems.sql` — removes five low-quality approved submissions with garbled or generic template copy.
 
 Until `20261222_ai_rate_limits.sql` is applied, the edge functions fail open and log a warning so AI requests continue working.
+
+`send-weekly-digest` accepts either the scheduler's `x-cron-secret` header or an admin user JWT from the `/admin` button (admin emails come from the `ADMIN_EMAILS` Supabase secret, defaulting to the configured admin account).
 
 ### Deploy edge functions
 

@@ -1,7 +1,7 @@
 const SITE_URL = 'https://problempool.tech'
 
 export const DEFAULT_TITLE = 'ProblemPool — Real-World Project Ideas for Students, Hackathons & Builders'
-export const DEFAULT_DESCRIPTION = '146 curated problem statements across 9 global domains — AgriTech, FinTech, EdTech, HealthTech, GovTech, CleanTech, Logistics, RetailTech, SocialImpact. Get AI build plans with tech stack and MVP roadmap. Built for students, developers, and founders.'
+export const DEFAULT_DESCRIPTION = '141 curated problem statements across 9 global domains — AgriTech, FinTech, EdTech, HealthTech, GovTech, CleanTech, Logistics, RetailTech, SocialImpact. Get AI build plans with tech stack and MVP roadmap. Built for students, developers, and founders.'
 
 export interface SeoInput {
   title: string

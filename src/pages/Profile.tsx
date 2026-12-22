@@ -7,6 +7,8 @@ import { useToast } from '../lib/toast'
 import type { Problem, CreditTransaction } from '../types'
 import { CREDIT_PACKS } from '../types'
 import { FREE_ACCESS_MODE, SHOW_BILLING_UI } from '../config/features'
+import { CAREER_TRACK_LABELS } from '../config/careerTracks'
+import { PUBLIC_PROBLEM_COLUMNS } from '../config/problemColumns'
 import { gsap, useGsap } from '../lib/animations'
 
 type ProfileTab = 'submitted' | 'unlocked' | 'credits' | 'buy'
@@ -50,8 +52,8 @@ export default function Profile() {
   useEffect(() => {
     if (!user) return
     Promise.all([
-      supabase.from('problems').select('*, domain:domains(*)').eq('submitted_by', user.id).order('created_at', { ascending: false }),
-      supabase.from('unlocked_problems').select('*, problem:problems(*, domain:domains(*), problem_career_tracks(track))').eq('user_id', user.id).order('unlocked_at', { ascending: false }).limit(20),
+      supabase.from('problems').select(`${PUBLIC_PROBLEM_COLUMNS}, domain:domains(*)`).eq('submitted_by', user.id).order('created_at', { ascending: false }),
+      supabase.from('unlocked_problems').select(`*, problem:problems(${PUBLIC_PROBLEM_COLUMNS}, domain:domains(*), problem_career_tracks(track))`).eq('user_id', user.id).order('unlocked_at', { ascending: false }).limit(20),
       supabase.from('credit_transactions').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(30),
       supabase.from('user_credits').select('digest_opt_in').eq('user_id', user.id).single(),
     ]).then(([{ data: s }, { data: u }, { data: t }, { data: opts }]) => {
@@ -251,13 +253,6 @@ export default function Profile() {
                 </button>
               </div>
             ) : (() => {
-              const trackLabels: Record<string, string> = {
-                mern: 'MERN Stack',
-                data_science: 'Data Science',
-                data_engineering: 'Data Engineering',
-                data_analysis: 'Data Analysis',
-                coding_practice: 'Coding Practice',
-              }
               return unlocked.map(p => p && (
                 <div
                   key={p.id}
@@ -273,7 +268,7 @@ export default function Profile() {
                       {p.domain && <span className="badge badge-primary" style={{ fontSize: '0.65rem' }}>{p.domain.icon} {p.domain.name}</span>}
                       {(p.problem_career_tracks ?? []).filter(t => t.track !== 'project_based').slice(0, 2).map(t => (
                         <span key={t.track} className="badge badge-neutral" style={{ fontSize: '0.7rem', padding: '2px 8px' }}>
-                          {trackLabels[t.track] ?? t.track}
+                          {CAREER_TRACK_LABELS[t.track] ?? t.track}
                         </span>
                       ))}
                     </div>

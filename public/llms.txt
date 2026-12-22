@@ -8,7 +8,7 @@ ProblemPool (problempool.tech) helps students, developers, and founders find rea
 
 ## What's available?
 
-- 146 curated problem statements
+- 141 curated problem statements
 - 9 domains: AgriTech, FinTech, EdTech, HealthTech, GovTech, CleanTech, Logistics, RetailTech, SocialImpact
 - AI-generated build plans for each problem with:
   - 3 solution approaches

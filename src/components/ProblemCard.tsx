@@ -3,6 +3,8 @@ import { Lock, Star, Heart, Unlock, ArrowRight } from 'lucide-react'
 import type { Problem } from '../types'
 import { useAuth } from '../lib/auth'
 import { FREE_ACCESS_MODE } from '../config/features'
+import { CAREER_TRACK_LABELS } from '../config/careerTracks'
+import { toPlainProblemDescription } from '../lib/description'
 
 interface ProblemCardProps {
   problem: Problem
@@ -64,14 +66,6 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
 
       {/* Career track badges */}
       {problem.problem_career_tracks && problem.problem_career_tracks.length > 0 && (() => {
-        const TRACK_LABELS: Record<string, string> = {
-          mern: 'MERN Stack',
-          data_science: 'Data Science',
-          data_engineering: 'Data Engineering',
-          data_analysis: 'Data Analysis',
-          coding_practice: 'Coding Practice',
-          project_based: 'Project Based',
-        }
         const visible = problem.problem_career_tracks
           .filter(t => t.track !== 'project_based')
           .slice(0, 2)
@@ -79,7 +73,7 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
             {visible.map(t => (
               <span key={t.track} className="badge badge-neutral" style={{ fontSize: '0.7rem', padding: '2px 8px' }}>
-                {TRACK_LABELS[t.track] ?? t.track}
+                {CAREER_TRACK_LABELS[t.track] ?? t.track}
               </span>
             ))}
           </div>
@@ -91,7 +85,7 @@ export default function ProblemCard({ problem, onUnlock, unlocking }: ProblemCar
         <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', lineHeight: 1.65,
           display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
           className={(isLocked || notLoggedIn) ? 'blur-lock' : undefined}>
-          {problem.description}
+          {toPlainProblemDescription(problem.description)}
         </p>
       </div>
 

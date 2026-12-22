@@ -11,7 +11,7 @@ const indexHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8')
 const SITE_URL = 'https://problempool.tech'
 // Bump when the static route copy/meta changes.
 const STATIC_LASTMOD = '2026-12-22'
-const FALLBACK_PROBLEM_COUNT = 146
+const FALLBACK_PROBLEM_COUNT = 141
 
 function loadEnvFile(file) {
   if (!fs.existsSync(file)) return {}
@@ -262,9 +262,19 @@ ${urls}
 `
 }
 
+function updateHomepageCount(html, count) {
+  return html
+    .replace(/\b\d+ curated problem statements/g, `${count} curated problem statements`)
+    .replace(/\b\d+ curated real-world problem statements/g, `${count} curated real-world problem statements`)
+}
+
 const { problems, fetched } = await fetchApprovedProblems()
 const problemCount = problems.length > 0 ? String(problems.length) : String(FALLBACK_PROBLEM_COUNT)
 const pages = buildStaticPages(problemCount)
+
+if (fetched) {
+  fs.writeFileSync(path.join(distDir, 'index.html'), updateHomepageCount(indexHtml, problemCount), 'utf8')
+}
 
 for (const page of pages) {
   const dir = path.join(distDir, page.route)

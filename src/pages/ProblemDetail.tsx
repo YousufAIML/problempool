@@ -6,10 +6,12 @@ import { supabase, callEdgeFunction } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
 import ProblemCard from '../components/ProblemCard'
+import ProblemDescription from '../components/ProblemDescription'
 import SkeletonCard from '../components/SkeletonCard'
 import type { Problem } from '../types'
 import { CREDIT_COSTS } from '../types'
 import { FREE_ACCESS_MODE } from '../config/features'
+import { PUBLIC_PROBLEM_COLUMNS } from '../config/problemColumns'
 import { markdownToHtml, PLAN_MARKDOWN_CSS, escapeHtml } from '../lib/markdown'
 import { setSeo } from '../lib/seo'
 import { gsap, useGsap } from '../lib/animations'
@@ -81,11 +83,7 @@ export default function ProblemDetail() {
       // Fetch full problem content directly (readable by everyone, including logged-out visitors)
       const { data: p } = await supabase
   .from('problems')
-  .select(`
-    id, title, description, who_faces_it, domain_id, domain:domains(*),
-    difficulty, feasibility, ai_score,
-    submitted_by, is_approved, created_at
-  `)
+  .select(`${PUBLIC_PROBLEM_COLUMNS}, domain:domains(*)`)
   .eq('id', id)
   .eq('is_approved', true)
   .single()
@@ -134,7 +132,7 @@ if (p.submitted_by) {
 
       supabase
         .from('problems')
-        .select('*, domain:domains(*)')
+        .select(`${PUBLIC_PROBLEM_COLUMNS}, domain:domains(*)`)
         .eq('domain_id', p.domain_id)
         .eq('is_approved', true)
         .neq('id', id)
@@ -338,9 +336,7 @@ if (p.submitted_by) {
             <div style={{ marginBottom: '1.5rem' }}>
               <h2 style={sectionLabelStyle}>{sectionDot} Problem Description</h2>
               {contentVisible ? (
-                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text)', lineHeight: 1.8 }}>
-                  {problem.description}
-                </p>
+                <ProblemDescription description={problem.description} />
               ) : (
                 <div style={{ height: '6rem', background: 'var(--color-surface-2)', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Lock size={14} style={{ color: 'var(--color-text-faint)', marginRight: '0.4rem' }} />

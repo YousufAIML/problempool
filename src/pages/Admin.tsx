@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
 import type { Problem } from '../types'
 import { SHOW_BILLING_UI } from '../config/features'
+import { PUBLIC_PROBLEM_COLUMNS } from '../config/problemColumns'
 
 export default function Admin() {
   const { user } = useAuth()
@@ -28,7 +29,7 @@ export default function Admin() {
     setLoading(true)
     const { data } = await supabase
       .from('problems')
-      .select('*, domain:domains(*)')
+      .select(`${PUBLIC_PROBLEM_COLUMNS}, domain:domains(*)`)
       .eq('is_approved', false)
       .order('created_at', { ascending: false })
     if (data) setProblems(data as unknown as Problem[])

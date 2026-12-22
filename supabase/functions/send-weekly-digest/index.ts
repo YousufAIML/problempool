@@ -1,23 +1,65 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { corsHeaders } from '../_shared/cors.ts'
 
-// No CORS headers — this function is never called from a browser.
-// It is only callable with the CRON_SECRET header (set in Supabase secrets).
-
+// Triggered either by a scheduler using the CRON_SECRET header or by a signed-in
+// admin from the Admin panel (verified JWT + admin email).
 serve(async (req) => {
-  // Fix 1: Authenticate the caller — only allow requests with the cron secret
-  // Set CRON_SECRET in Supabase secrets to any long random string you choose
+  const cors = corsHeaders(req)
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...cors, 'Content-Type': 'application/json' },
+    })
+
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  if (req.method !== 'POST') return json({ message: 'Method not allowed' }, 405)
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+
+  // Path 1: cron/scheduler with the shared secret.
   const cronSecret = Deno.env.get('CRON_SECRET')
-  const incoming = req.headers.get('x-cron-secret')
-  if (!cronSecret || incoming !== cronSecret) {
-    return new Response('Unauthorized', { status: 401 })
+  const incomingSecret = req.headers.get('x-cron-secret')
+  const cronAuthorized = Boolean(cronSecret && incomingSecret && incomingSecret === cronSecret)
+
+  // Path 2: admin user from the Admin panel button (browser JWT).
+  if (!cronAuthorized) {
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader?.startsWith('Bearer ')) {
+      return json({ message: 'Unauthorized' }, 401)
+    }
+
+    const supabaseUser = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    })
+    const { data: { user }, error: authErr } = await supabaseUser.auth.getUser()
+    if (authErr || !user?.email) {
+      console.error('Digest auth error:', authErr?.message)
+      return json({ message: 'Unauthorized' }, 401)
+    }
+
+    const adminEmails = (
+      Deno.env.get('ADMIN_EMAILS') ??
+      Deno.env.get('ADMIN_EMAIL') ??
+      'mohammedyousuf8505@gmail.com'
+    )
+      .split(',')
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean)
+
+    if (!adminEmails.includes(user.email.toLowerCase())) {
+      return json({ message: 'Forbidden' }, 403)
+    }
   }
 
-  const supabase = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-  )
-  const RESEND = Deno.env.get('RESEND_API_KEY')!
+  const RESEND = Deno.env.get('RESEND_API_KEY')
+  if (!RESEND) {
+    return json({ message: 'Email service is not configured' }, 500)
+  }
+
+  const supabase = createClient(supabaseUrl, serviceKey)
 
   const { data: users } = await supabase
     .from('user_credits')
@@ -25,34 +67,30 @@ serve(async (req) => {
     .eq('digest_opt_in', true)
 
   if (!users?.length) {
-    return new Response(JSON.stringify({ sent: 0 }), {
-      headers: { 'Content-Type': 'application/json' },
-    })
+    return json({ sent: 0 })
   }
 
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
   const { data: problems } = await supabase
     .from('problems')
-    .select('*, domain:domains(name, icon)')
+    .select('id, title, difficulty, ai_score, created_at, domain:domains(name, icon)')
     .eq('is_approved', true)
     .gte('created_at', weekAgo)
     .order('ai_score', { ascending: false })
     .limit(5)
 
   if (!problems?.length) {
-    return new Response(JSON.stringify({ sent: 0, reason: 'No new problems' }), {
-      headers: { 'Content-Type': 'application/json' },
-    })
+    return json({ sent: 0, reason: 'No new problems' })
   }
 
-  const userIds = users.map(u => u.user_id)
+  const userIds = users.map((u) => u.user_id)
   const emailList: string[] = []
   for (const uid of userIds) {
     const { data: { user } } = await supabase.auth.admin.getUserById(uid)
     if (user?.email) emailList.push(user.email)
   }
 
-  // Fix 2: HTML-escape problem titles before injecting into email
+  // HTML-escape problem titles before injecting into email
   const escape = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -75,7 +113,7 @@ serve(async (req) => {
 
   let sent = 0
   for (const email of emailList) {
-    await fetch('https://api.resend.com/emails', {
+    const resp = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${RESEND}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -85,11 +123,10 @@ serve(async (req) => {
         html,
       }),
     })
-    sent++
-    await new Promise(r => setTimeout(r, 100))
+    if (resp.ok) sent++
+    else console.error('Digest send failed:', resp.status, await resp.text().catch(() => ''))
+    await new Promise((r) => setTimeout(r, 100))
   }
 
-  return new Response(JSON.stringify({ sent }), {
-    headers: { 'Content-Type': 'application/json' },
-  })
+  return json({ sent })
 })

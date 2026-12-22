@@ -942,6 +942,9 @@ a, button, [role="button"], input, textarea, select {
   margin-left: 1px;
 }
 
+/* ─── Problem description formatting ─────────────────────────── */
+.problem-description li::marker { color: var(--color-primary); }
+
 /* ─── Responsive helpers ────────────────────────────────────── */
 @media (min-width: 768px) { .mobile-only { display: none !important; } }
 @media (max-width: 767px) { .desktop-only { display: none !important; } }
