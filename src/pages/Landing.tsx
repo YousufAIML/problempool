@@ -116,6 +116,7 @@ type PlanPreviewId = (typeof PLAN_PREVIEWS)[number]['id']
 
 export default function Landing() {
   const [domains, setDomains] = useState<Domain[]>([])
+  const [domainsLoaded, setDomainsLoaded] = useState(false)
   const [ticker, setTicker] = useState<Problem[]>([])
   const [problemCount, setProblemCount] = useState(141)
   const [planTab, setPlanTab] = useState<PlanPreviewId>('portfolio')
@@ -129,32 +130,44 @@ export default function Landing() {
   }, [])
 
   useEffect(() => {
-    supabase
-      .from('domains')
-      .select('*, problems(count)')
-      .order('name')
-      .then(({ data }) => {
-        if (data) {
-          setDomains(data.map((d: Domain & { problems: { count: number }[] }) => ({
-            ...d,
-            problem_count: d.problems?.[0]?.count ?? 0,
-          })))
+    let active = true
+
+    // Column-level grants on `problems` hide internal columns from browsers, so
+    // don't rely on the embedded `problems(count)` aggregate (it needs
+    // table-level SELECT). Fetch domains and approved domain_ids separately.
+    const loadLandingData = async () => {
+      const [domainsRes, domainCountsRes, countRes, tickerRes] = await Promise.all([
+        supabase.from('domains').select('*').order('name'),
+        supabase.from('problems').select('domain_id').eq('is_approved', true).limit(1000),
+        supabase.from('problems').select('id', { count: 'exact', head: true }).eq('is_approved', true),
+        supabase
+          .from('problems')
+          .select('id, title, difficulty, domain:domains(name, icon)')
+          .eq('is_approved', true)
+          .order('created_at', { ascending: false })
+          .limit(20),
+      ])
+
+      if (!active) return
+
+      if (domainsRes.data) {
+        const counts = new Map<string, number>()
+        for (const row of (domainCountsRes.data ?? []) as { domain_id: string | null }[]) {
+          if (row.domain_id) counts.set(row.domain_id, (counts.get(row.domain_id) ?? 0) + 1)
         }
-      })
+        const countByDomain = domainCountsRes.error ? null : counts
+        setDomains(domainsRes.data.map((d: Domain) => ({
+          ...d,
+          problem_count: countByDomain ? (countByDomain.get(d.id) ?? 0) : undefined,
+        })))
+      }
+      setDomainsLoaded(true)
+      if (!countRes.error && typeof countRes.count === 'number') setProblemCount(countRes.count)
+      if (tickerRes.data) setTicker(tickerRes.data as unknown as Problem[])
+    }
 
-    supabase
-      .from('problems')
-      .select('id', { count: 'exact', head: true })
-      .eq('is_approved', true)
-      .then(({ count }) => { if (typeof count === 'number') setProblemCount(count) })
-
-    supabase
-      .from('problems')
-      .select('id, title, difficulty, domain:domains(name, icon)')
-      .eq('is_approved', true)
-      .order('created_at', { ascending: false })
-      .limit(20)
-      .then(({ data }) => { if (data) setTicker(data as unknown as Problem[]) })
+    loadLandingData()
+    return () => { active = false }
   }, [])
 
   const domainCount = domains.length || 9
@@ -553,7 +566,7 @@ export default function Landing() {
             gridTemplateColumns: 'repeat(auto-fill, minmax(min(200px, 100%), 1fr))',
             gap: '1rem',
           }}>
-            {domains.length === 0
+            {!domainsLoaded
               ? Array.from({ length: 9 }).map((_, i) => (
                   <div key={i} className="card" style={{ padding: '1.25rem', height: 160 }}>
                     <div className="skeleton" style={{ height: '1.75rem', width: '2rem', marginBottom: '0.5rem', borderRadius: 'var(--radius-sm)' }} />
@@ -561,13 +574,19 @@ export default function Landing() {
                     <div className="skeleton" style={{ height: '0.875rem', width: '90%' }} />
                   </div>
                 ))
-              : domains.map(d => (
-                  <DomainCard
-                    key={d.id}
-                    domain={d}
-                    imageId={DOMAIN_IMAGES[d.slug] || DOMAIN_IMAGES[d.name?.toLowerCase()] || undefined}
-                  />
-                ))
+              : domains.length === 0
+                ? (
+                    <p style={{ gridColumn: '1 / -1', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
+                      Couldn’t load domains right now. Please refresh the page to try again.
+                    </p>
+                  )
+                : domains.map(d => (
+                    <DomainCard
+                      key={d.id}
+                      domain={d}
+                      imageId={DOMAIN_IMAGES[d.slug] || DOMAIN_IMAGES[d.name?.toLowerCase()] || undefined}
+                    />
+                  ))
             }
           </div>
         </div>
