@@ -14,8 +14,6 @@ interface ValidateResult {
   cleaned_description?: string
   ai_score: number
   rejection_reason?: string
-  is_duplicate?: boolean
-  duplicate_id?: string
 }
 
 export default function Submit() {
@@ -75,8 +73,6 @@ export default function Submit() {
         cleaned_title: typeof data.cleaned_title === 'string' ? data.cleaned_title : undefined,
         cleaned_description: typeof data.cleaned_description === 'string' ? data.cleaned_description : undefined,
         rejection_reason: typeof data.rejection_reason === 'string' ? data.rejection_reason : undefined,
-        is_duplicate: Boolean(data.is_duplicate),
-        duplicate_id: typeof data.duplicate_id === 'string' ? data.duplicate_id : undefined,
       }
       setValidated(safe)
       setStep('preview')
@@ -242,11 +238,6 @@ export default function Submit() {
                     <ProblemDescription description={validated.cleaned_description ?? form.description} />
                   </div>
                 </div>
-                {validated.is_duplicate && (
-                  <div style={{ padding: '0.875rem', background: 'var(--color-warning-subtle)', borderRadius: 'var(--radius-md)', fontSize: 'var(--text-sm)' }}>
-                    ⚠️ A similar problem may already exist. Proceeding will submit as a new variant.
-                  </div>
-                )}
               </>
             )}
 

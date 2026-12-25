@@ -69,12 +69,12 @@ ProblemPool has grown from an idea board into a fully deployed product. The late
 
 ### For contributors
 - Submit problems through a guided multi-step form
-- Get instant **AI validation** — quality score, cleaned-up wording, and duplicate detection
+- Get instant **AI validation** — quality score, cleaned-up wording, and a readable description preview before you submit
 - Track submission status and AI score from your profile
 
 ### For admins
 - Review the pending queue at `/admin`
-- Approve problems into the public library or reject spam and duplicates
+- Approve problems into the public library or reject spam and low-quality submissions
 - Trigger the weekly digest for opted-in users
 
 ### Platform
@@ -132,7 +132,7 @@ The UI is built on CSS custom properties in [`src/index.css`](src/index.css), so
 
 ### Problem validation
 1. A signed-in user submits a problem through `/submit`.
-2. The `validate-problem` edge function calls Groq (`openai/gpt-oss-20b`) to score clarity, feasibility, and originality, clean up vague wording, and detect duplicates.
+2. The `validate-problem` edge function calls Groq (`openai/gpt-oss-20b`) to score clarity, market potential, feasibility, and originality, reframe the description into a clear readable format, and flag spam or gibberish submissions.
 3. The submission lands in the admin queue as **pending** and is only published after approval.
 4. AI endpoints are rate limited per user through a DB-backed RPC (`validate-problem`: 10 requests / 10 minutes; `unlock-problem`: 10 AI build plans / hour, cached plans are never counted).
 
