@@ -6,7 +6,10 @@ import { AuthProvider } from './lib/auth'
 import { ThemeProvider } from './lib/theme'
 import { ToastProvider } from './lib/toast'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { initErrorMonitoring } from './lib/monitoring'
 import './index.css'
+
+initErrorMonitoring()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

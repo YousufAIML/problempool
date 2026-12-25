@@ -2,6 +2,9 @@ import React, { useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './lib/auth'
 import { setSeo, DEFAULT_TITLE, DEFAULT_DESCRIPTION } from './lib/seo'
+import { Analytics } from '@vercel/analytics/react'
+import { SpeedInsights } from '@vercel/speed-insights/react'
+import { beforeVercelSend, shouldLoadVercelAnalytics } from './lib/analytics'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import Landing from './pages/Landing'
@@ -68,8 +71,16 @@ function RouteSeo() {
 }
 
 export default function App() {
+  const analyticsEnabled = shouldLoadVercelAnalytics()
+
   return (
     <>
+      {analyticsEnabled && (
+        <>
+          <Analytics mode="production" beforeSend={beforeVercelSend} />
+          <SpeedInsights beforeSend={beforeVercelSend} />
+        </>
+      )}
       <RouteSeo />
       <Navbar />
       <main style={{ minHeight: 'calc(100dvh - 64px)' }}>

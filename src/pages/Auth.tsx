@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
 import { gsap, useGsap } from '../lib/animations'
 import { SHOW_BILLING_UI } from '../config/features'
+import { trackEvent } from '../lib/analytics'
 import {
   sanitizeRedirect,
   rememberAuthRedirect,
@@ -85,10 +86,12 @@ export default function Auth() {
           options: { emailRedirectTo: `${appUrl}/auth` },
         })
         if (error) throw error
+        trackEvent('auth_signup_submitted', { method: 'email' })
         toast('info', 'Check your email to confirm your account!')
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         if (error) throw error
+        trackEvent('auth_signed_in', { method: 'email' })
         toast('success', 'Welcome back!')
         clearStoredAuthRedirect()
         navigate(redirectTo)
@@ -103,6 +106,7 @@ export default function Auth() {
   const handleGoogle = async () => {
     setGoogleLoading(true)
     rememberAuthRedirect(redirectTo)
+    trackEvent('auth_oauth_started', { provider: 'google' })
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${appUrl}/auth` },

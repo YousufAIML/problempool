@@ -7,6 +7,7 @@ import { useToast } from '../lib/toast'
 import type { Domain, Difficulty, Feasibility } from '../types'
 import { gsap, useGsap } from '../lib/animations'
 import { SHOW_BILLING_UI } from '../config/features'
+import { trackEvent } from '../lib/analytics'
 import ProblemDescription from '../components/ProblemDescription'
 
 interface ValidateResult {
@@ -74,6 +75,12 @@ export default function Submit() {
         cleaned_description: typeof data.cleaned_description === 'string' ? data.cleaned_description : undefined,
         rejection_reason: typeof data.rejection_reason === 'string' ? data.rejection_reason : undefined,
       }
+      trackEvent('problem_validated', {
+        domain: domains.find(d => d.id === form.domain_id)?.slug ?? 'unknown',
+        difficulty: form.difficulty,
+        passed: !safe.rejection_reason,
+        ai_score: safe.ai_score,
+      })
       setValidated(safe)
       setStep('preview')
     } catch (err) {
@@ -99,6 +106,10 @@ export default function Submit() {
         is_approved: false,
       })
       if (error) { toast('error', error.message ?? 'Failed to save'); return }
+      trackEvent('problem_submitted', {
+        domain: domains.find(d => d.id === form.domain_id)?.slug ?? 'unknown',
+        difficulty: form.difficulty,
+      })
       setStep('done')
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to save')

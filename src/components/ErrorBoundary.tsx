@@ -1,4 +1,5 @@
 import React from 'react'
+import { captureError } from '../lib/monitoring'
 
 interface State { hasError: boolean; message: string }
 
@@ -13,6 +14,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
 
   componentDidCatch(error: unknown, info: React.ErrorInfo) {
     console.error('[ErrorBoundary]', error, info.componentStack)
+    captureError(error, { componentStack: info.componentStack })
   }
 
   render() {

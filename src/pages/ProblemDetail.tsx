@@ -17,6 +17,7 @@ import { setSeo } from '../lib/seo'
 import { gsap, useGsap } from '../lib/animations'
 import { getPlanForContext } from '../lib/plan'
 import { fetchRelatableCounts } from '../lib/relatables'
+import { trackEvent } from '../lib/analytics'
 
 interface PublicProblem {
   id: string
@@ -249,6 +250,11 @@ if (p.submitted_by) {
       setAiBuildUsed(true)
       setAiBuildContent(data.content ?? '')
       setAiBuildVisible(true)
+      trackEvent('ai_build_plan_generated', {
+        problem_id: problem.id,
+        domain: problem.domain?.slug ?? 'unknown',
+        regenerated: force,
+      })
     }
     setAiBuildLoading(false)
   }
@@ -401,6 +407,10 @@ if (p.submitted_by) {
                   onClick={() => {
                     const win = window.open('', '_blank')
                     if (!win) return
+                    trackEvent('ai_build_plan_exported', {
+                      problem_id: problem?.id ?? 'unknown',
+                      context: buildContext,
+                    })
                     const planContent = getPlanForContext(aiBuildContent, buildContext)
                     const planHtml = markdownToHtml(planContent)
                     const title = escapeHtml(problem?.title ?? 'Build Plan')

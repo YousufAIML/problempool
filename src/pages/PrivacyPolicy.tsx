@@ -106,6 +106,7 @@ export default function PrivacyPolicy() {
               : <Li>Submitted problems and AI build plans you generate</Li>}
             <Li>Browser type, device type, and approximate location (country/region)</Li>
             <Li>IP address and session timestamps</Li>
+            <Li>Error diagnostics such as error messages, stack traces, the page path where an error occurred, and browser/device metadata</Li>
           </ul>
           <P><strong style={{ color: 'var(--color-text)' }}>d) Payment Information</strong></P>
           {SHOW_BILLING_UI ? (
@@ -189,7 +190,8 @@ export default function PrivacyPolicy() {
               <Li><strong style={{ color: 'var(--color-text)' }}>Razorpay</strong> — Payment processing</Li>
             )}
             <Li><strong style={{ color: 'var(--color-text)' }}>Groq (OpenAI GPT-OSS models)</strong> — AI validation and content generation</Li>
-            <Li><strong style={{ color: 'var(--color-text)' }}>Vercel</strong> — Web hosting and CDN</Li>
+            <Li><strong style={{ color: 'var(--color-text)' }}>Vercel</strong> — Web hosting, CDN, privacy-friendly analytics, and performance monitoring</Li>
+            <Li><strong style={{ color: 'var(--color-text)' }}>Sentry</strong> — Application error monitoring and diagnostics (error messages and stack traces only; no account identifiers, cookies, form input values, or URL query parameters)</Li>
           </ul>
           <P>
             We may disclose your data if required by law, court order, or a regulatory authority under applicable law.
@@ -201,13 +203,16 @@ export default function PrivacyPolicy() {
             Your account data is retained as long as your account is active. If you wish to delete your account and associated data, please contact us at the email below. We will process deletion requests within 30 days.
           </P>
           <P>
-            Anonymised or aggregated usage data that cannot identify you personally may be retained indefinitely for platform analytics.
+            Anonymised or aggregated usage data that cannot identify you personally may be retained indefinitely for platform analytics. Error diagnostics are retained according to our providers' retention periods and are deleted when no longer needed for debugging.
           </P>
         </Section>
 
         <Section title="8. Cookies & Local Storage">
           <P>
             ProblemPool may use browser local storage and session cookies to maintain your login state, theme preference, and session data. We do not use third-party tracking cookies or advertising cookies.
+          </P>
+          <P>
+            We use privacy-friendly, cookieless analytics (Vercel Web Analytics and Speed Insights) and error monitoring (Sentry). These tools are configured not to collect account identifiers, cookies, form input values, or URL query parameters; analytics events only record page paths and aggregate product actions.
           </P>
         </Section>
 

@@ -101,6 +101,8 @@ ProblemPool has grown from an idea board into a fully deployed product. The late
 | Email | Resend — welcome email + weekly digest |
 | Payments | Razorpay (preserved behind flags) |
 | Hosting | Vercel |
+| Analytics | Vercel Web Analytics + Speed Insights (cookieless; production HTTPS only) |
+| Error monitoring | Sentry React SDK (optional `VITE_SENTRY_DSN`; PII-scrubbed client errors) |
 | SEO | Static route + per-problem share HTML, JSON-LD, full sitemap, robots.txt, llms.txt, IndexNow |
 
 ---
@@ -169,8 +171,9 @@ problempool/
 │   │                      SkeletonCard, ErrorBoundary
 │   ├── config/            features.ts — free access + billing flags
 │   ├── hooks/             useCredits.ts
-│   ├── lib/               animations, auth, markdown, plan, redirect,
-│   │                      relatables, seo, supabase, theme, toast
+│   ├── lib/               analytics, animations, auth, markdown, monitoring,
+│   │                      plan, privacy, redirect, relatables, seo, supabase,
+│   │                      theme, toast
 │   ├── pages/             Admin, Auth, Landing, PrivacyPolicy,
 │   │                      ProblemDetail, Problems, Profile, Submit,
 │   │                      TermsOfService
@@ -205,7 +208,7 @@ problempool/
 
 ### Prerequisites
 
-- **Node.js 18+** (20 LTS recommended)
+- **Node.js 20.19+** (22 LTS recommended)
 - A **Supabase** project with the ProblemPool schema and RLS policies
 - A **Groq API key**
 - Optional: Razorpay test account (paid mode) and Resend account (emails)
@@ -228,6 +231,11 @@ VITE_RAZORPAY_KEY_ID=rzp_test_xxxxx
 VITE_APP_URL=http://localhost:5173
 VITE_APP_NAME=ProblemPool
 VITE_ADMIN_EMAIL=you@example.com
+
+# Optional — error monitoring is disabled when these are empty.
+VITE_SENTRY_DSN=
+VITE_SENTRY_ENVIRONMENT=production
+VITE_SENTRY_RELEASE=
 ```
 
 Then start the dev server:
@@ -242,7 +250,7 @@ Other scripts:
 npm run build      # type-check + production build + static SEO pages + full sitemap
 npm run preview    # serve the production build
 npm run lint       # ESLint (TypeScript + React rules)
-npm test           # Vitest smoke tests (markdown/XSS, redirects, plans, flags)
+npm test           # Vitest smoke tests (markdown/XSS, redirects, plans, flags, telemetry privacy)
 npm run test:watch # Vitest in watch mode
 ```
 
@@ -304,6 +312,17 @@ supabase functions deploy send-weekly-digest
 - **Static SEO pages:** `npm run build` generates `/problems`, `/submit`, `/privacy`, `/terms`, and one share-ready `index.html` per approved problem under `/problems/<id>/`, plus a full `sitemap.xml` including every approved problem. The build fetches approved problems from Supabase using `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (from `.env.local` locally or Vercel env vars); if unavailable, the build still succeeds with the static routes and fallback sitemap. Newly approved problems get their own static share page on the next build/deploy.
 - **Environment variables:** add only `VITE_*` values in Vercel; add all server secrets in Supabase.
 - **Supabase Auth:** add your production URL and `/auth` redirect URL to the allowed redirect list.
+
+### Analytics & error monitoring
+
+The app is wired for two free, no-credit-card providers:
+
+1. **Vercel Web Analytics + Speed Insights** — open the Vercel project → **Analytics** → enable Web Analytics, then **Speed Insights** → enable. No env var is required. Production HTTPS builds load the first-party scripts; localhost/preview dev skips them. Page paths are recorded with query strings stripped.
+2. **Sentry** — create a free React/JavaScript project at [sentry.io](https://sentry.io), copy the project DSN, and add `VITE_SENTRY_DSN` to Vercel Production environment variables (optionally set `VITE_SENTRY_ENVIRONMENT=production` and `VITE_SENTRY_RELEASE=<commit-sha>`), then redeploy. Local dev and builds without a valid DSN leave Sentry disabled.
+
+Custom analytics events are instrumented for the core funnel: `auth_signup_submitted`, `auth_signed_in`, `auth_oauth_started`, `problem_validated`, `problem_submitted`, `ai_build_plan_generated`, and `ai_build_plan_exported` (public problem IDs/domain slugs only — no titles, descriptions, search text, or emails). Note that Vercel custom events require a Pro or Enterprise plan; on Hobby, page views and Speed Insights still work and custom events are simply not surfaced in the dashboard.
+
+Error reporting scrubs payloads before they leave the browser (`src/lib/privacy.ts` and `src/lib/monitoring.ts`): no user/account identifiers, cookies, auth headers, referrer/query strings, form input events, request bodies, or stack-frame variables are sent. Only error message, sanitized stack/component stack, sanitized route path, and high-level breadcrumbs are collected. CSP in `vercel.json` allows `https://*.sentry.io` for ingest.
 
 ---
 
